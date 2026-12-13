@@ -21,6 +21,12 @@ Dirección: https://thedomstudioweb.github.io/cinta-digital/
 ## Vista 3D
 El botón **Ver en 3D** dibuja el terreno medido: contorno, superficie coloreada por altura, esquinas numeradas y puntos intermedios. Se puede girar, hacer zoom y exagerar la altura ×5 para ver mejor los desniveles.
 
+## Mapa satelital
+El botón **Mapa** muestra el terreno sobre foto satelital (también calles o híbrido), con las esquinas numeradas y los puntos intermedios. Al tocar una esquina se ven su altura, coordenadas y el largo del lado siguiente.
+
+## Informe PDF
+El botón **Informe** arma un informe con la marca de The DOM Studio Web: resumen (área, hectáreas, perímetro, desnivel), planta con medidas, perfil de elevación, tabla de lados (GPS contra pasos) y coordenadas. Con **Guardar PDF** se descarga o se imprime.
+
 ## Calibrar el paso
 Marcar 9 m con la cinta (3 tramos de 3 m), caminarlos normal y contar pasos. Largo = 9 ÷ pasos. Cargarlo en Ajustes.
 

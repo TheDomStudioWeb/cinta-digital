@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Cinta Digital — Mapa</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}html,body{height:100%;font-family:system-ui,-apple-system,Segoe UI,sans-serif}#map{height:100%}
+.panel{position:absolute;top:10px;left:10px;z-index:1000;background:rgba(14,17,22,.92);color:#e8edf3;padding:10px 14px;border-radius:10px;font-size:13px;min-width:190px;border:1px solid #262e3a}
+.panel h1{font-size:15px;margin-bottom:6px}.panel h1 span{color:#f5b301}.st{display:flex;justify-content:space-between;gap:12px;color:#8a96a8;padding:2px 0}.st b{color:#e8edf3}
+.panel a{color:#f5b301;text-decoration:none;font-size:13px;display:inline-block;margin-top:6px}
+.sig{position:absolute;bottom:22px;left:10px;z-index:1000;background:rgba(14,17,22,.88);color:#8a96a8;padding:5px 9px;border-radius:7px;font-size:11px}.sig a{color:#f5b301;text-decoration:none}
+.lab{color:#fff;font-weight:700;font-size:12px;text-shadow:0 0 4px #000,0 0 6px #000;text-align:center}
+.leaflet-popup-content{font-size:13px;line-height:1.45}
+</style></head><body>
+<div id="map"></div>
+<div class="panel"><h1>Terreno <span>medido</span></h1>
+<div class="st">Área<b id="a">—</b></div><div class="st">Perímetro<b id="p">—</b></div><div class="st">Esquinas<b id="c">—</b></div><div class="st">Desnivel<b id="d">—</b></div>
+<a href="./">← Volver</a></div>
+<div class="sig">Hecho por <a href="https://thedomstudioweb.github.io/" target="_blank">The DOM Studio Web</a></div>
+<script>
+let S={corners:[],sides:[]};try{S=Object.assign(S,JSON.parse(localStorage.getItem('cintaDigital')||'{}'));}catch(e){}
+const C=S.corners,fx=(n,d=1)=>n==null?'—':n.toFixed(d).replace('.',',');
+const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'Tiles © Esri',maxZoom:20,maxNativeZoom:19});
+const calles=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:20,maxNativeZoom:19});
+const hib=L.layerGroup([L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,maxNativeZoom:19}),L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,maxNativeZoom:19})]);
+const map=L.map('map',{center:C[0]?[C[0].lat,C[0].lon]:[-32.889,-68.845],zoom:17,layers:[sat]});
+L.control.layers({'Satélite':sat,'Calles':calles,'Híbrido':hib},null,{position:'topright'}).addTo(map);
+L.control.scale({imperial:false,position:'bottomright'}).addTo(map);
+if(C.length){
+ const ll=C.map(p=>[p.lat,p.lon]);const poly=(C.length>2?L.polygon:L.polyline)(ll,{color:'#fff',weight:3,fillColor:'#f5b301',fillOpacity:.25}).addTo(map);
+ C.forEach((p,i)=>{const s=S.sides[i];
+  L.circleMarker([p.lat,p.lon],{radius:7,fillColor:'#f5b301',color:'#fff',weight:2,fillOpacity:1}).addTo(map)
+   .bindPopup(`<b>Esquina ${i+1}</b><br>Altura GPS: ${fx(p.alt)} m<br>Lat: ${p.lat.toFixed(7)}<br>Lon: ${p.lon.toFixed(7)}${s?`<br>Lado siguiente: <b>${fx(s.gps)} m</b> (pasos ${fx(s.pm)} m)`:''}`);
+  L.marker([p.lat,p.lon],{icon:L.divIcon({className:'lab',html:String(i+1),iconSize:[20,20],iconAnchor:[10,24]}),interactive:false}).addTo(map);
+  (s&&s.pts||[]).filter(q=>q.m&&q.la!=null).forEach(q=>L.circleMarker([q.la,q.lo],{radius:5,fillColor:'#3ecf8e',color:'#fff',weight:1,fillOpacity:1}).addTo(map).bindPopup(`Punto intermedio<br>Altura GPS: ${fx(q.a)} m`));});
+ map.fitBounds(poly.getBounds(),{padding:[40,40]});
+ const R=6371000,rad=d=>d*Math.PI/180,o=C[0],k=Math.cos(rad(o.lat)),P=C.map(q=>[rad(q.lon-o.lon)*R*k,rad(q.lat-o.lat)*R]);let ar=0;
+ for(let i=0;i<P.length;i++){const j=(i+1)%P.length;ar+=P[i][0]*P[j][1]-P[j][0]*P[i][1];}
+ const al=C.map(c=>c.alt).filter(x=>x!=null);
+ document.getElementById('a').textContent=C.length>2?Math.round(Math.abs(ar/2)).toLocaleString('es-AR')+' m²':'—';
+ document.getElementById('p').textContent=fx(S.sides.reduce((s,x)=>s+x.gps,0))+' m';document.getElementById('c').textContent=C.length;
+ document.getElementById('d').textContent=al.length>1?fx(Math.max(...al)-Math.min(...al))+' m':'—';}
+</script></body></html>
