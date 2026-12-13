@@ -51,6 +51,7 @@ footer{margin:20px 0 8px;text-align:center;font-size:11px;color:var(--mut)}foote
 </div>
 
 <div class="row"><button class="bP" id="bStart">▶ Iniciar</button><button class="bG" id="bMark" disabled>📍 Marcar esquina</button></div>
+<div class="row"><button class="bS" id="bPt" style="flex:2">• Punto intermedio (pozo, canal, loma)</button></div>
 <div class="row"><button class="bS" id="bClose">⟲ Cerrar al inicio</button><button class="bS" id="bUndo">↶ Deshacer</button></div>
 
 <div class="card"><table><thead><tr><th>Lado</th><th>GPS m</th><th>Pasos m</th><th>Δ alt</th></tr></thead><tbody id="tb"><tr><td colspan="4" style="text-align:center;color:var(--mut)">Todavía no hay lados</td></tr></tbody></table></div>
@@ -64,6 +65,7 @@ footer{margin:20px 0 8px;text-align:center;font-size:11px;color:var(--mut)}foote
 <details><summary>❓ Cómo se usa</summary><div class="help card">
 1. Salí al aire libre, parate en una esquina y tocá <b>Iniciar</b>. Esperá a que el GPS diga ±10 m o menos: esa queda como esquina 1.<br>
 2. Caminá en línea recta hasta la siguiente esquina, con el celu en la mano, a ritmo normal.<br>
+2b. Si en el medio el terreno baja o sube (canal, pozo, loma), tocá <b>Punto intermedio</b> ahí. Además se guarda un punto automático cada 5 m.<br>
 3. En la esquina tocá <b>Marcar esquina</b>. Se guarda el lado y empieza el siguiente.<br>
 4. Al volver al punto de partida tocá <b>Cerrar al inicio</b> para cerrar el perímetro y calcular el área.<br>
 <b>Precisión:</b> el GPS del celular erra 3–10 m por punto; en lados de 30–100 m sirve, y comparar con los pasos te da control. La altura del GPS erra más (±5–15 m): tomá el desnivel como orientativo; si necesitás exactitud para los pilares, confirmalo con manguera de nivel.<br>
@@ -83,7 +85,7 @@ try{const s=JSON.parse(localStorage.getItem('cintaDigital')||'null');if(s)S=Obje
 const save=()=>{try{localStorage.setItem('cintaDigital',JSON.stringify(S));}catch(e){}};
 $('iStep').value=S.stepLen;$('iSens').value=S.sens;
 
-let running=false,watch=null,cur=null,acc=null,alt=null,altAcc=null,altBuf=[],tSteps=0,motionOk=false,wake=null;
+let curPts=[],lastAuto=0,running=false,watch=null,cur=null,acc=null,alt=null,altAcc=null,altBuf=[],tSteps=0,motionOk=false,wake=null;
 
 function onPos(p){const c=p.coords;acc=c.accuracy;
   if(c.altitude!=null){altBuf.push(c.altitude);if(altBuf.length>8)altBuf.shift();alt=altBuf.reduce((a,b)=>a+b,0)/altBuf.length;altAcc=c.altitudeAccuracy;}
@@ -96,7 +98,7 @@ let lp=9.8,up=false,lastStep=0;
 function onMotion(e){const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;
   const m=Math.hypot(a.x,a.y,a.z);lp=lp*.75+m*.25;const now=performance.now(),s=+S.sens;
   if(!up&&lp>9.8+s&&now-lastStep>280)up=true;
-  else if(up&&lp<9.8+s*.3){up=false;lastStep=now;if(running&&S.corners.length){tSteps++;motionOk=true;render();}}
+  else if(up&&lp<9.8+s*.3){up=false;lastStep=now;if(running&&S.corners.length){tSteps++;motionOk=true;if(tSteps-lastAuto>=Math.round(5/S.stepLen)){lastAuto=tSteps;addPt(true);}render();}}
   motionOk=true;}
 
 async function start(){
@@ -108,10 +110,12 @@ async function start(){
   try{wake=await navigator.wakeLock?.request('screen');}catch(e){}
   running=true;$('bStart').textContent='⏸ Pausar';render();}
 
+function addPt(auto){const last=S.corners[S.corners.length-1];if(!last||!cur)return;
+  curPts.push({d:+(tSteps*S.stepLen).toFixed(1),g:+dist(last,cur).toFixed(1),dAlt:(alt!=null&&last.alt!=null)?+(alt-last.alt).toFixed(1):null,m:!auto});if(!auto){save();render();}}
 function mark(toStart){
   if(!S.corners.length||!cur)return;
   const last=S.corners[S.corners.length-1], end=toStart?S.corners[0]:{...cur,alt};
-  S.sides.push({gps:dist(last,toStart?S.corners[0]:cur),steps:tSteps,pm:tSteps*S.stepLen,dAlt:(end.alt!=null&&last.alt!=null)?end.alt-last.alt:null});
+  S.sides.push({gps:dist(last,toStart?S.corners[0]:cur),steps:tSteps,pm:tSteps*S.stepLen,dAlt:(end.alt!=null&&last.alt!=null)?end.alt-last.alt:null,pts:curPts});curPts=[];lastAuto=0;
   if(!toStart)S.corners.push(end);else S.closed=true;
   tSteps=0;save();render();}
 
@@ -119,6 +123,8 @@ function area(){const c=S.corners;if(c.length<3)return null;const o=c[0],k=Math.
   const p=c.map(q=>[rad(q.lon-o.lon)*R*k,rad(q.lat-o.lat)*R]);let s=0;
   for(let i=0;i<p.length;i++){const j=(i+1)%p.length;s+=p[i][0]*p[j][1]-p[j][0]*p[i][1];}return Math.abs(s/2);}
 
+function prof(s){const p=(s.pts||[]).filter(x=>x.dAlt!=null);if(!p.length)return'';const v=p.map(x=>x.dAlt),mn=Math.min(...v),mx=Math.max(...v),pm=p.filter(x=>x.m);
+  return `<tr><td colspan="4" style="text-align:left;font-size:12px;color:var(--mut)">Perfil: más bajo ${sg(mn)} m · más alto ${sg(mx)} m${pm.length?'<br>Puntos: '+pm.map(x=>'a '+f(x.d||x.g)+' m → '+sg(x.dAlt)).join(' · '):''}</td></tr>`;}
 let raf=0;function render(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;
   const g=$('dG');
   if(acc==null){$('sG').textContent=watch==null?'apagado':'buscando…';g.className='dot';}
@@ -136,10 +142,10 @@ let raf=0;function render(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;
   $('tG').textContent=f(tg)+' m';$('tP').textContent=f(tp)+' m';
   const ar=area();$('tA').textContent=ar?Math.round(ar).toLocaleString('es-AR')+' m²':'—';
   const al=S.corners.map(c=>c.alt).filter(x=>x!=null);$('tD').textContent=al.length>1?f(Math.max(...al)-Math.min(...al))+' m':'—';
-  $('tb').innerHTML=S.sides.length?S.sides.map((s,i)=>`<tr><td>${i+1}${S.closed&&i==S.sides.length-1?' (cierre)':''}</td><td>${f(s.gps)}</td><td>${f(s.pm)}</td><td>${sg(s.dAlt)}</td></tr>`).join(''):'<tr><td colspan="4" style="text-align:center;color:var(--mut)">Todavía no hay lados</td></tr>';
+  $('tb').innerHTML=S.sides.length?S.sides.map((s,i)=>`<tr><td>${i+1}${S.closed&&i==S.sides.length-1?' (cierre)':''}</td><td>${f(s.gps)}</td><td>${f(s.pm)}</td><td>${sg(s.dAlt)}</td></tr>${prof(s)}`).join(''):'<tr><td colspan="4" style="text-align:center;color:var(--mut)">Todavía no hay lados</td></tr>';
 });}
 
-$('bStart').onclick=start;$('bMark').onclick=()=>mark(false);
+$('bStart').onclick=start;$('bPt').onclick=()=>addPt(false);$('bMark').onclick=()=>mark(false);
 $('bClose').onclick=()=>{if(S.corners.length>=2&&!S.closed)mark(true);};
 $('bUndo').onclick=()=>{if(!S.sides.length)return;S.sides.pop();if(S.closed)S.closed=false;else if(S.corners.length>1)S.corners.pop();tSteps=0;save();render();};
 $('bReset').onclick=()=>{if(confirm('¿Borrar todas las mediciones?')){S.corners=[];S.sides=[];S.closed=false;tSteps=0;save();render();}};
@@ -148,6 +154,7 @@ $('iSens').onchange=e=>{S.sens=+e.target.value;save();};
 $('bCsv').onclick=()=>{
   let t='Lado;Distancia GPS (m);Pasos;Distancia pasos (m);Desnivel (m)\n'+S.sides.map((s,i)=>[i+1,f(s.gps),s.steps,f(s.pm),f(s.dAlt)].join(';')).join('\n');
   t+='\n\nEsquina;Latitud;Longitud;Altura GPS (m)\n'+S.corners.map((c,i)=>[i+1,c.lat.toFixed(7),c.lon.toFixed(7),f(c.alt)].join(';')).join('\n');
+  t+='\n\nLado;Punto;Metros desde esquina (pasos);Metros GPS;Altura vs esquina (m);Tipo\n'+S.sides.flatMap((s,i)=>(s.pts||[]).map((x,j)=>[i+1,j+1,f(x.d),f(x.g),f(x.dAlt),x.m?'marcado':'auto'].join(';'))).join('\n');
   const ar=area();if(ar)t+='\n\nÁrea aproximada (m²);'+Math.round(ar);
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+t.replace(/\./g,',')],{type:'text/csv'}));
   a.download='cinta-digital.csv';document.body.appendChild(a);a.click();a.remove();};

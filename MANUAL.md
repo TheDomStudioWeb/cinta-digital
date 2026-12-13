@@ -12,8 +12,9 @@ Dirección: https://thedomstudioweb.github.io/cinta-digital/
 ## Cómo se usa
 1. Pararse en una esquina, tocar **Iniciar** y esperar a que el GPS marque ±10 m o menos (se guarda la esquina 1).
 2. Caminar en línea recta hasta la siguiente esquina y tocar **Marcar esquina**.
-3. Repetir en cada esquina. Al volver al inicio, tocar **Cerrar al inicio**.
-4. **Exportar CSV** descarga lados, coordenadas de esquinas y área para abrir en Excel.
+3. Si dentro de un lado el terreno baja o sube (canal, pozo, loma), tocar **Punto intermedio** en ese lugar: no corta el lado, guarda la altura y a cuántos metros está. Cada 5 m se guarda un punto automático. En la tabla cada lado muestra su perfil (punto más bajo y más alto).
+4. Repetir en cada esquina. Al volver al inicio, tocar **Cerrar al inicio**.
+5. **Exportar CSV** descarga lados, coordenadas de esquinas y área para abrir en Excel.
 - **Deshacer** borra el último lado. **Borrar todo** reinicia la medición.
 - Los datos quedan guardados en el teléfono aunque se cierre la página.
 
