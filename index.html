@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e1116">
+<title>Cinta Digital</title>
+<style>
+:root{--bg:#0e1116;--card:#171c24;--line:#262e3a;--tx:#e8edf3;--mut:#8a96a8;--ac:#f5b301;--ok:#3ecf8e;--bad:#ff5d5d}
+*{box-sizing:border-box}
+body{margin:0 auto;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx);padding:14px;max-width:560px}
+h1{font-size:21px;margin:4px 0 2px;letter-spacing:.5px}h1 span{color:var(--ac)}
+.sub{color:var(--mut);font-size:12px;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.wide{grid-column:1/-1}
+.lbl{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.8px}
+.big{font-size:32px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
+.big small{font-size:14px;color:var(--mut);font-weight:500}
+.mid{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.note{font-size:11px;color:var(--mut);margin-top:2px}
+button{font:inherit;border:0;border-radius:12px;padding:15px 10px;font-weight:700;font-size:16px;cursor:pointer}
+.bP{background:var(--ac);color:#111}.bS{background:#2a3340;color:var(--tx)}.bD{background:transparent;color:var(--bad);border:1px solid #4a2a2a}
+.bG{background:var(--ok);color:#06210f}
+.row{display:flex;gap:8px;margin:10px 0}.row>*{flex:1}
+.st{font-size:12px;color:var(--mut);margin:4px 0 10px;display:flex;gap:14px;flex-wrap:wrap}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--bad);margin-right:5px}
+.dot.ok{background:var(--ok)}.dot.mid{background:var(--ac)}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right}
+th{color:var(--mut);font-weight:500;font-size:11px}td:first-child,th:first-child{text-align:left}
+input,select{background:#0e1116;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;width:100px}
+label{display:flex;justify-content:space-between;align-items:center;margin:8px 0;font-size:14px}
+details{margin-top:10px}summary{color:var(--mut);cursor:pointer;font-size:14px;padding:6px 0}
+.help{font-size:13px;color:#c5cfdc;line-height:1.5}
+footer{margin:20px 0 8px;text-align:center;font-size:11px;color:var(--mut)}footer a{color:var(--ac);text-decoration:none}
+</style></head><body>
+<h1>Cinta <span>Digital</span></h1>
+<div class="sub">Medí lados del terreno caminando: distancia por GPS y por pasos, y desnivel.</div>
+<div class="st"><span><i id="dG" class="dot"></i>GPS <b id="sG">apagado</b></span><span><i id="dM" class="dot"></i>Pasos <b id="sM">—</b></span><span>Esquinas: <b id="sC">0</b></span></div>
+
+<div class="grid">
+  <div class="card"><div class="lbl">Lado actual · GPS (recta)</div><div class="big" id="vG">—<small> m</small></div><div class="note">desde la última esquina</div></div>
+  <div class="card"><div class="lbl">Lado actual · pasos</div><div class="big" id="vP">0<small> m</small></div><div class="note" id="vPn">0 pasos</div></div>
+  <div class="card"><div class="lbl">Desnivel del lado</div><div class="big" id="vA">—<small> m</small></div><div class="note">+ sube / − baja</div></div>
+  <div class="card"><div class="lbl">Altura vs. inicio</div><div class="big" id="vH">—<small> m</small></div><div class="note" id="vHn">±— m</div></div>
+  <div class="card wide"><div class="grid">
+    <div><div class="lbl">Perímetro GPS</div><div class="mid" id="tG">0 m</div></div>
+    <div><div class="lbl">Perímetro pasos</div><div class="mid" id="tP">0 m</div></div>
+    <div><div class="lbl">Área aprox.</div><div class="mid" id="tA">—</div></div>
+    <div><div class="lbl">Desnivel máx.</div><div class="mid" id="tD">—</div></div>
+  </div></div>
+</div>
+
+<div class="row"><button class="bP" id="bStart">▶ Iniciar</button><button class="bG" id="bMark" disabled>📍 Marcar esquina</button></div>
+<div class="row"><button class="bS" id="bClose">⟲ Cerrar al inicio</button><button class="bS" id="bUndo">↶ Deshacer</button></div>
+
+<div class="card"><table><thead><tr><th>Lado</th><th>GPS m</th><th>Pasos m</th><th>Δ alt</th></tr></thead><tbody id="tb"><tr><td colspan="4" style="text-align:center;color:var(--mut)">Todavía no hay lados</td></tr></tbody></table></div>
+<div class="row"><button class="bS" id="bCsv">⬇ Exportar CSV</button><button class="bD" id="bReset">Borrar todo</button></div>
+
+<details><summary>⚙ Ajustes</summary><div class="card">
+<label>Largo de tu paso (m)<input id="iStep" type="number" step="0.01" min="0.3" max="1.2" value="0.70"></label>
+<label>Sensibilidad de pasos<select id="iSens"><option value="2.2">Baja</option><option value="1.5" selected>Media</option><option value="0.9">Alta</option></select></label>
+<div class="note">Para calibrar el paso: marcá 3 m con tu cinta, repetilo 3 veces en línea (9 m), caminalo normal y contá los pasos. Largo = 9 ÷ pasos.</div>
+</div></details>
+<details><summary>❓ Cómo se usa</summary><div class="help card">
+1. Salí al aire libre, parate en una esquina y tocá <b>Iniciar</b>. Esperá a que el GPS diga ±10 m o menos: esa queda como esquina 1.<br>
+2. Caminá en línea recta hasta la siguiente esquina, con el celu en la mano, a ritmo normal.<br>
+3. En la esquina tocá <b>Marcar esquina</b>. Se guarda el lado y empieza el siguiente.<br>
+4. Al volver al punto de partida tocá <b>Cerrar al inicio</b> para cerrar el perímetro y calcular el área.<br>
+<b>Precisión:</b> el GPS del celular erra 3–10 m por punto; en lados de 30–100 m sirve, y comparar con los pasos te da control. La altura del GPS erra más (±5–15 m): tomá el desnivel como orientativo; si necesitás exactitud para los pilares, confirmalo con manguera de nivel.<br>
+Los datos quedan guardados en el teléfono aunque cierres la página.
+</div></details>
+
+<footer>Hecho por <a href="https://thedomstudioweb.github.io/" target="_blank">The DOM Studio Web</a> · <a href="https://wa.me/5492613431216" target="_blank">WhatsApp 261-3431216</a></footer>
+
+<script>
+const $=id=>document.getElementById(id), R=6371000, rad=d=>d*Math.PI/180;
+const dist=(a,b)=>{const dLa=rad(b.lat-a.lat),dLo=rad(b.lon-a.lon);const h=Math.sin(dLa/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(h));};
+const f=(n,d=1)=>n==null||isNaN(n)?'—':n.toFixed(d);
+const sg=n=>n==null||isNaN(n)?'—':(n>0?'+':'')+n.toFixed(1);
+
+let S={corners:[],sides:[],stepLen:.7,sens:1.5};
+try{const s=JSON.parse(localStorage.getItem('cintaDigital')||'null');if(s)S=Object.assign(S,s);}catch(e){}
+const save=()=>{try{localStorage.setItem('cintaDigital',JSON.stringify(S));}catch(e){}};
+$('iStep').value=S.stepLen;$('iSens').value=S.sens;
+
+let running=false,watch=null,cur=null,acc=null,alt=null,altAcc=null,altBuf=[],tSteps=0,motionOk=false,wake=null;
+
+function onPos(p){const c=p.coords;acc=c.accuracy;
+  if(c.altitude!=null){altBuf.push(c.altitude);if(altBuf.length>8)altBuf.shift();alt=altBuf.reduce((a,b)=>a+b,0)/altBuf.length;altAcc=c.altitudeAccuracy;}
+  cur={lat:c.latitude,lon:c.longitude};
+  if(running&&!S.corners.length&&acc<=15){S.corners.push({...cur,alt});save();}
+  render();}
+function onErr(e){$('sG').textContent='error: '+e.message;}
+
+let lp=9.8,up=false,lastStep=0;
+function onMotion(e){const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;
+  const m=Math.hypot(a.x,a.y,a.z);lp=lp*.75+m*.25;const now=performance.now(),s=+S.sens;
+  if(!up&&lp>9.8+s&&now-lastStep>280)up=true;
+  else if(up&&lp<9.8+s*.3){up=false;lastStep=now;if(running&&S.corners.length){tSteps++;motionOk=true;render();}}
+  motionOk=true;}
+
+async function start(){
+  if(running){running=false;$('bStart').textContent='▶ Continuar';render();return;}
+  try{if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission)await DeviceMotionEvent.requestPermission();}catch(e){}
+  window.addEventListener('devicemotion',onMotion);
+  if(!navigator.geolocation){alert('Este navegador no tiene GPS');return;}
+  if(watch==null)watch=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:0,timeout:20000});
+  try{wake=await navigator.wakeLock?.request('screen');}catch(e){}
+  running=true;$('bStart').textContent='⏸ Pausar';render();}
+
+function mark(toStart){
+  if(!S.corners.length||!cur)return;
+  const last=S.corners[S.corners.length-1], end=toStart?S.corners[0]:{...cur,alt};
+  S.sides.push({gps:dist(last,toStart?S.corners[0]:cur),steps:tSteps,pm:tSteps*S.stepLen,dAlt:(end.alt!=null&&last.alt!=null)?end.alt-last.alt:null});
+  if(!toStart)S.corners.push(end);else S.closed=true;
+  tSteps=0;save();render();}
+
+function area(){const c=S.corners;if(c.length<3)return null;const o=c[0],k=Math.cos(rad(o.lat));
+  const p=c.map(q=>[rad(q.lon-o.lon)*R*k,rad(q.lat-o.lat)*R]);let s=0;
+  for(let i=0;i<p.length;i++){const j=(i+1)%p.length;s+=p[i][0]*p[j][1]-p[j][0]*p[i][1];}return Math.abs(s/2);}
+
+let raf=0;function render(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;
+  const g=$('dG');
+  if(acc==null){$('sG').textContent=watch==null?'apagado':'buscando…';g.className='dot';}
+  else{$('sG').textContent='±'+Math.round(acc)+' m';g.className='dot '+(acc<=10?'ok':acc<=20?'mid':'');}
+  $('dM').className='dot '+(motionOk?'ok':'');$('sM').textContent=motionOk?'activo':'sin sensor';
+  $('sC').textContent=S.corners.length+(S.closed?' (cerrado)':'');
+  const last=S.corners[S.corners.length-1];
+  $('vG').innerHTML=(last&&cur?f(dist(last,cur)):(running?'esperando GPS':'—'))+'<small> m</small>';
+  $('vP').innerHTML=f(tSteps*S.stepLen)+'<small> m</small>';$('vPn').textContent=tSteps+' pasos';
+  $('vA').innerHTML=sg(last&&alt!=null&&last.alt!=null?alt-last.alt:null)+'<small> m</small>';
+  const a0=S.corners[0];$('vH').innerHTML=sg(a0&&alt!=null&&a0.alt!=null?alt-a0.alt:null)+'<small> m</small>';
+  $('vHn').textContent=alt==null?'altura: sin dato':'±'+(altAcc?Math.round(altAcc):'?')+' m (GPS)';
+  $('bMark').disabled=!running||!S.corners.length;
+  const tg=S.sides.reduce((s,x)=>s+x.gps,0),tp=S.sides.reduce((s,x)=>s+x.pm,0);
+  $('tG').textContent=f(tg)+' m';$('tP').textContent=f(tp)+' m';
+  const ar=area();$('tA').textContent=ar?Math.round(ar).toLocaleString('es-AR')+' m²':'—';
+  const al=S.corners.map(c=>c.alt).filter(x=>x!=null);$('tD').textContent=al.length>1?f(Math.max(...al)-Math.min(...al))+' m':'—';
+  $('tb').innerHTML=S.sides.length?S.sides.map((s,i)=>`<tr><td>${i+1}${S.closed&&i==S.sides.length-1?' (cierre)':''}</td><td>${f(s.gps)}</td><td>${f(s.pm)}</td><td>${sg(s.dAlt)}</td></tr>`).join(''):'<tr><td colspan="4" style="text-align:center;color:var(--mut)">Todavía no hay lados</td></tr>';
+});}
+
+$('bStart').onclick=start;$('bMark').onclick=()=>mark(false);
+$('bClose').onclick=()=>{if(S.corners.length>=2&&!S.closed)mark(true);};
+$('bUndo').onclick=()=>{if(!S.sides.length)return;S.sides.pop();if(S.closed)S.closed=false;else if(S.corners.length>1)S.corners.pop();tSteps=0;save();render();};
+$('bReset').onclick=()=>{if(confirm('¿Borrar todas las mediciones?')){S.corners=[];S.sides=[];S.closed=false;tSteps=0;save();render();}};
+$('iStep').onchange=e=>{S.stepLen=+e.target.value||.7;save();render();};
+$('iSens').onchange=e=>{S.sens=+e.target.value;save();};
+$('bCsv').onclick=()=>{
+  let t='Lado;Distancia GPS (m);Pasos;Distancia pasos (m);Desnivel (m)\n'+S.sides.map((s,i)=>[i+1,f(s.gps),s.steps,f(s.pm),f(s.dAlt)].join(';')).join('\n');
+  t+='\n\nEsquina;Latitud;Longitud;Altura GPS (m)\n'+S.corners.map((c,i)=>[i+1,c.lat.toFixed(7),c.lon.toFixed(7),f(c.alt)].join(';')).join('\n');
+  const ar=area();if(ar)t+='\n\nÁrea aproximada (m²);'+Math.round(ar);
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+t.replace(/\./g,',')],{type:'text/csv'}));
+  a.download='cinta-digital.csv';document.body.appendChild(a);a.click();a.remove();};
+document.addEventListener('visibilitychange',async()=>{if(running&&document.visibilityState==='visible'){try{wake=await navigator.wakeLock?.request('screen');}catch(e){}}});
+render();
+</script>
+</body></html>

@@ -1,0 +1,26 @@
+# Cinta Digital — manual interno
+
+App web de The DOM Studio Web para medir lados de un terreno caminando con el celular.
+Dirección: https://thedomstudioweb.github.io/cinta-digital/
+
+## Qué mide
+- **Distancia de cada lado por GPS**: línea recta entre una esquina y la siguiente.
+- **Distancia por pasos**: cuenta pasos con el acelerómetro y los multiplica por el largo de paso configurado (por defecto 0,70 m).
+- **Desnivel**: diferencia de altura GPS entre esquinas y respecto del punto de inicio.
+- **Perímetro total** (GPS y pasos), **área aproximada** y **desnivel máximo**.
+
+## Cómo se usa
+1. Pararse en una esquina, tocar **Iniciar** y esperar a que el GPS marque ±10 m o menos (se guarda la esquina 1).
+2. Caminar en línea recta hasta la siguiente esquina y tocar **Marcar esquina**.
+3. Repetir en cada esquina. Al volver al inicio, tocar **Cerrar al inicio**.
+4. **Exportar CSV** descarga lados, coordenadas de esquinas y área para abrir en Excel.
+- **Deshacer** borra el último lado. **Borrar todo** reinicia la medición.
+- Los datos quedan guardados en el teléfono aunque se cierre la página.
+
+## Calibrar el paso
+Marcar 9 m con la cinta (3 tramos de 3 m), caminarlos normal y contar pasos. Largo = 9 ÷ pasos. Cargarlo en Ajustes.
+
+## Precisión
+- GPS: 3 a 10 m por punto; sirve para lados de 30 a 100 m. Comparar con los pasos da control.
+- Altura por GPS: ±5 a 15 m. Es orientativa; para los pilares confirmar con manguera de nivel.
+- Mantiene la pantalla encendida mientras mide (si el navegador lo permite).
