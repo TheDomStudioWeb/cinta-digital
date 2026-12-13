@@ -37,10 +37,10 @@ const X=q=>rad(q.lon-o.lon)*R*k,Y=q=>rad(q.lat-o.lat)*R;
 // contorno: esquina + sus puntos intermedios con coordenadas, en orden
 const ring=[],mids=[];
 C.forEach((c,i)=>{ring.push({x:X(c),y:Y(c),z:(c.alt??z0)-z0,h:c.alt,lab:String(i+1),corner:true});
-  const s=S.sides[i];(s&&s.pts||[]).forEach(p=>{if(p.la==null)return;const q={x:X({lat:p.la,lon:p.lo}),y:Y({lat:p.la,lon:p.lo}),z:(p.a??c.alt??z0)-z0,h:p.a,lab:'',corner:false,marked:p.m};ring.push(q);if(p.m)mids.push(q);});});
+  const s=S.sides[i];(s&&s.pts||[]).forEach(p=>{if(p.la==null||!p.m)return;const q={x:X({lat:p.la,lon:p.lo}),y:Y({lat:p.la,lon:p.lo}),z:(p.a??c.alt??z0)-z0,h:p.a,lab:'',corner:false,marked:p.m};ring.push(q);if(p.m)mids.push(q);});});
 const cs=ring.filter(r=>r.corner),xs=ring.map(r=>r.x),ys=ring.map(r=>r.y),zs=ring.map(r=>r.z);
 const n=ring.length,cx=xs.reduce((a,b)=>a+b)/n,cy=ys.reduce((a,b)=>a+b)/n,cz=zs.reduce((a,b)=>a+b)/n;
-let ar=0;for(let i=0;i<cs.length;i++){const j=(i+1)%cs.length;ar+=cs[i].x*cs[j].y-cs[j].x*cs[i].y;}
+let ar=0;for(let i=0;i<n;i++){const j=(i+1)%n;ar+=ring[i].x*ring[j].y-ring[j].x*ring[i].y;}
 $('iA').textContent=Math.round(Math.abs(ar/2)).toLocaleString('es-AR')+' m²';$('iC').textContent=cs.length;$('iP').textContent=ring.length-cs.length;
 $('iD').textContent=(Math.max(...zs)-Math.min(...zs)).toFixed(1).replace('.',',')+' m';
 const I=[],J=[],K=[];for(let t=0;t<n;t++){I.push(t);J.push((t+1)%n);K.push(n);}

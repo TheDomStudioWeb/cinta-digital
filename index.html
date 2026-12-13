@@ -76,6 +76,7 @@ Los datos quedan guardados en el teléfono aunque cierres la página.
 <footer>Hecho por <a href="https://thedomstudioweb.github.io/" target="_blank">The DOM Studio Web</a> · <a href="https://wa.me/5492613431216" target="_blank">WhatsApp 261-3431216</a></footer>
 
 <script>
+const RING=()=>{const r=[];S.corners.forEach((c,i)=>{r.push({lat:c.lat,lon:c.lon});const s=S.sides[i];(s&&s.pts||[]).forEach(p=>{if(p.m&&p.la!=null)r.push({lat:p.la,lon:p.lo});});});return r;};
 const $=id=>document.getElementById(id), R=6371000, rad=d=>d*Math.PI/180;
 const dist=(a,b)=>{const dLa=rad(b.lat-a.lat),dLo=rad(b.lon-a.lon);const h=Math.sin(dLa/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(h));};
 const f=(n,d=1)=>n==null||isNaN(n)?'—':n.toFixed(d);
@@ -120,7 +121,7 @@ function mark(toStart){
   if(!toStart)S.corners.push(end);else S.closed=true;
   tSteps=0;save();render();}
 
-function area(){const c=S.corners;if(c.length<3)return null;const o=c[0],k=Math.cos(rad(o.lat));
+function area(){const c=RING();if(c.length<3)return null;const o=c[0],k=Math.cos(rad(o.lat));
   const p=c.map(q=>[rad(q.lon-o.lon)*R*k,rad(q.lat-o.lat)*R]);let s=0;
   for(let i=0;i<p.length;i++){const j=(i+1)%p.length;s+=p[i][0]*p[j][1]-p[j][0]*p[i][1];}return Math.abs(s/2);}
 
