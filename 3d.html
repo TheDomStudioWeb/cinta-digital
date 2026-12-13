@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cinta Digital — Terreno 3D</title>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0e1116;color:#e8edf3;min-height:100vh;display:flex;flex-direction:column}
+header{padding:12px 14px;background:#171c24;border-bottom:1px solid #262e3a}
+h1{font-size:18px}h1 span{color:#f5b301}
+.info{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:#8a96a8;margin-top:6px}.info b{color:#f5b301}
+a.back{color:#f5b301;text-decoration:none;font-size:14px;float:right}
+#plot{flex:1;width:100%;min-height:60vh}
+.controls{padding:10px 14px;background:#171c24;border-top:1px solid #262e3a;display:flex;flex-wrap:wrap;gap:10px 16px;font-size:14px}
+.controls label{display:flex;align-items:center;gap:6px}.controls input{accent-color:#f5b301;width:18px;height:18px}
+#empty{padding:30px;text-align:center;color:#8a96a8;display:none}
+footer{padding:8px;text-align:center;font-size:11px;color:#8a96a8}footer a{color:#f5b301;text-decoration:none}
+</style></head><body>
+<header><a class="back" href="./">← Volver</a><h1>Terreno <span>3D</span></h1>
+<div class="info"><div>Área ≈ <b id="iA">—</b></div><div>Esquinas: <b id="iC">0</b></div><div>Puntos intermedios: <b id="iP">0</b></div><div>Desnivel máx: <b id="iD">—</b></div></div></header>
+<div id="empty">Todavía no hay medición con al menos 3 esquinas.<br>Medí el terreno y volvé a esta pantalla.</div>
+<div id="plot"></div>
+<div class="controls">
+<label><input type="checkbox" id="showSurface" checked> Superficie</label>
+<label><input type="checkbox" id="showWire" checked> Contorno</label>
+<label><input type="checkbox" id="showLabels" checked> Números</label>
+<label><input type="checkbox" id="showPts" checked> Puntos intermedios</label>
+<label><input type="checkbox" id="exaggeration"> Exagerar altura ×5</label>
+</div>
+<footer>Hecho por <a href="https://thedomstudioweb.github.io/" target="_blank">The DOM Studio Web</a> · <a href="https://wa.me/5492613431216" target="_blank">WhatsApp 261-3431216</a></footer>
+<script>
+let S={corners:[],sides:[]};try{S=Object.assign(S,JSON.parse(localStorage.getItem('cintaDigital')||'{}'));}catch(e){}
+const C=S.corners,R=6371000,rad=d=>d*Math.PI/180,$=id=>document.getElementById(id);
+if(C.length<3){$('empty').style.display='block';$('plot').style.display='none';}
+else{
+const o=C[0],k=Math.cos(rad(o.lat)),z0=o.alt??0;
+const X=q=>rad(q.lon-o.lon)*R*k,Y=q=>rad(q.lat-o.lat)*R;
+// contorno: esquina + sus puntos intermedios con coordenadas, en orden
+const ring=[],mids=[];
+C.forEach((c,i)=>{ring.push({x:X(c),y:Y(c),z:(c.alt??z0)-z0,h:c.alt,lab:String(i+1),corner:true});
+  const s=S.sides[i];(s&&s.pts||[]).forEach(p=>{if(p.la==null)return;const q={x:X({lat:p.la,lon:p.lo}),y:Y({lat:p.la,lon:p.lo}),z:(p.a??c.alt??z0)-z0,h:p.a,lab:'',corner:false,marked:p.m};ring.push(q);if(p.m)mids.push(q);});});
+const cs=ring.filter(r=>r.corner),xs=ring.map(r=>r.x),ys=ring.map(r=>r.y),zs=ring.map(r=>r.z);
+const n=ring.length,cx=xs.reduce((a,b)=>a+b)/n,cy=ys.reduce((a,b)=>a+b)/n,cz=zs.reduce((a,b)=>a+b)/n;
+let ar=0;for(let i=0;i<cs.length;i++){const j=(i+1)%cs.length;ar+=cs[i].x*cs[j].y-cs[j].x*cs[i].y;}
+$('iA').textContent=Math.round(Math.abs(ar/2)).toLocaleString('es-AR')+' m²';$('iC').textContent=cs.length;$('iP').textContent=ring.length-cs.length;
+$('iD').textContent=(Math.max(...zs)-Math.min(...zs)).toFixed(1).replace('.',',')+' m';
+const I=[],J=[],K=[];for(let t=0;t<n;t++){I.push(t);J.push((t+1)%n);K.push(n);}
+function traces(e){const T=[],zz=zs.map(z=>z*e);
+ if($('showSurface').checked)T.push({type:'mesh3d',x:[...xs,cx],y:[...ys,cy],z:[...zz,cz*e],i:I,j:J,k:K,intensity:[...zs,cz],
+  colorscale:[[0,'#1a5276'],[.3,'#2874a6'],[.5,'#58d68d'],[.7,'#f4d03f'],[1,'#e74c3c']],opacity:.75,flatshading:true,hoverinfo:'skip',
+  showscale:true,colorbar:{title:{text:'Altura rel. (m)',font:{color:'#e8edf3',size:11}},thickness:12,len:.5,tickfont:{color:'#e8edf3',size:10}}});
+ if($('showWire').checked)T.push({type:'scatter3d',mode:'lines',x:[...xs,xs[0]],y:[...ys,ys[0]],z:[...zz,zz[0]],line:{color:'#fff',width:5},hoverinfo:'skip'});
+ T.push({type:'scatter3d',mode:'markers'+($('showLabels').checked?'+text':''),x:cs.map(r=>r.x),y:cs.map(r=>r.y),z:cs.map(r=>r.z*e),text:cs.map(r=>r.lab),
+  textposition:'top center',textfont:{color:'#fff',size:13},marker:{size:7,color:'#f5b301',line:{color:'#fff',width:1}},customdata:cs.map(r=>r.h??0),
+  hovertemplate:'<b>Esquina %{text}</b><br>Altura GPS: %{customdata:.1f} m<br>Relativa: %{z:.1f} m<extra></extra>'});
+ if($('showPts').checked&&mids.length)T.push({type:'scatter3d',mode:'markers',x:mids.map(r=>r.x),y:mids.map(r=>r.y),z:mids.map(r=>r.z*e),
+  marker:{size:5,color:'#3ecf8e',symbol:'diamond'},hovertemplate:'Punto intermedio<br>Relativa: %{z:.1f} m<extra></extra>'});
+ return T;}
+const ax=t=>({title:{text:t,font:{color:'#8a96a8'}},gridcolor:'#262e3a',zerolinecolor:'#536471',color:'#8a96a8',backgroundcolor:'#151a22',showbackground:true});
+const layout={paper_bgcolor:'#0e1116',scene:{xaxis:ax('Este (m)'),yaxis:ax('Norte (m)'),zaxis:ax('Altura rel. (m)'),aspectmode:'data',camera:{eye:{x:1.4,y:-1.6,z:.9}},bgcolor:'#0e1116'},margin:{l:0,r:0,t:0,b:0},showlegend:false};
+const render=()=>Plotly.react('plot',traces($('exaggeration').checked?5:1),layout,{responsive:true,displaylogo:false});
+['showSurface','showWire','showLabels','showPts','exaggeration'].forEach(id=>$(id).addEventListener('change',render));
+render();}
+</script></body></html>

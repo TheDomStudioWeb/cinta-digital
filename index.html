@@ -55,6 +55,7 @@ footer{margin:20px 0 8px;text-align:center;font-size:11px;color:var(--mut)}foote
 <div class="row"><button class="bS" id="bClose">⟲ Cerrar al inicio</button><button class="bS" id="bUndo">↶ Deshacer</button></div>
 
 <div class="card"><table><thead><tr><th>Lado</th><th>GPS m</th><th>Pasos m</th><th>Δ alt</th></tr></thead><tbody id="tb"><tr><td colspan="4" style="text-align:center;color:var(--mut)">Todavía no hay lados</td></tr></tbody></table></div>
+<div class="row"><button class="bP" onclick="location.href='3d.html'">🗺️ Ver en 3D</button></div>
 <div class="row"><button class="bS" id="bCsv">⬇ Exportar CSV</button><button class="bD" id="bReset">Borrar todo</button></div>
 
 <details><summary>⚙ Ajustes</summary><div class="card">
@@ -111,7 +112,7 @@ async function start(){
   running=true;$('bStart').textContent='⏸ Pausar';render();}
 
 function addPt(auto){const last=S.corners[S.corners.length-1];if(!last||!cur)return;
-  curPts.push({d:+(tSteps*S.stepLen).toFixed(1),g:+dist(last,cur).toFixed(1),dAlt:(alt!=null&&last.alt!=null)?+(alt-last.alt).toFixed(1):null,m:!auto});if(!auto){save();render();}}
+  curPts.push({la:cur.lat,lo:cur.lon,a:alt,d:+(tSteps*S.stepLen).toFixed(1),g:+dist(last,cur).toFixed(1),dAlt:(alt!=null&&last.alt!=null)?+(alt-last.alt).toFixed(1):null,m:!auto});if(!auto){save();render();}}
 function mark(toStart){
   if(!S.corners.length||!cur)return;
   const last=S.corners[S.corners.length-1], end=toStart?S.corners[0]:{...cur,alt};

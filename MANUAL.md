@@ -18,6 +18,9 @@ Dirección: https://thedomstudioweb.github.io/cinta-digital/
 - **Deshacer** borra el último lado. **Borrar todo** reinicia la medición.
 - Los datos quedan guardados en el teléfono aunque se cierre la página.
 
+## Vista 3D
+El botón **Ver en 3D** dibuja el terreno medido: contorno, superficie coloreada por altura, esquinas numeradas y puntos intermedios. Se puede girar, hacer zoom y exagerar la altura ×5 para ver mejor los desniveles.
+
 ## Calibrar el paso
 Marcar 9 m con la cinta (3 tramos de 3 m), caminarlos normal y contar pasos. Largo = 9 ÷ pasos. Cargarlo en Ajustes.
 
