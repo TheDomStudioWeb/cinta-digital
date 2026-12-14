@@ -315,7 +315,7 @@ $('bAR').onclick = async () => {
   try { THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'); }
   catch { $('arEstado').textContent = 'No se pudo cargar el motor 3D. Revisá la conexión.'; return; }
   let sesion;
-  try { sesion = await navigator.xr.requestSession('immersive-ar', { requiredFeatures: ['hit-test', 'local'], optionalFeatures: ['dom-overlay'], domOverlay: { root: $('capa') } }); }
+  try { sesion = await navigator.xr.requestSession('immersive-ar', { requiredFeatures: ['hit-test', 'local'], optionalFeatures: ['dom-overlay', 'anchors'], domOverlay: { root: $('capa') } }); }
   catch (e) { $('arEstado').textContent = 'No se pudo abrir la cámara AR: ' + (e.message || e); return; }
   AR.sesion = sesion; $('capa').classList.add('on');
   sesion.addEventListener('end', () => $('capa').classList.remove('on'), { once: true });
@@ -336,15 +336,20 @@ $('bAR').onclick = async () => {
   const lineaViva = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineDashedMaterial({ color: 0xf5b301, dashSize: 0.02, gapSize: 0.015 }));
   lineaViva.visible = false; escena.add(lineaViva);
 
-  function redibujar() {
+  // Anclas: cada punto queda pegado al lugar real. Cuando la cámara corrige su mapa del ambiente, el ancla se corrige con él
+  // (sin anclas, el punto queda en la coordenada vieja y se «corre» de la esquina marcada).
+  const anclas = (m) => { if (!m.anc) Object.defineProperty(m, 'anc', { value: [], writable: true, enumerable: false }); return m.anc; };
+  const soltar = (a) => { try { a?.delete?.(); } catch {} };
+  let tablaSucia = false, ultTabla = 0;
+  function redibujar3D() {
     grupo.clear();
     AR.medidas.forEach((m) => {
       m.p.forEach((q) => { const s = new THREE.Mesh(geoPunto, matPunto); s.position.set(...q); grupo.add(s); });
       if (m.p.length > 1) { const pts = m.p.map((q) => new THREE.Vector3(...q)); if (m.cerrada) pts.push(pts[0]); grupo.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), matLinea)); }
     });
     const m = actual(); $('bTotal').disabled = m.p.length < 2; $('bTotal').textContent = m.p.length > 1 ? 'Σ ' + cm(largo(m)) : 'Σ —';
-    tablaAR();
   }
+  function redibujar() { redibujar3D(); tablaAR(); }
 
   // Espacio «local»: siempre disponible en AR (el motor por defecto pide «local-floor», que hay que solicitar aparte y en algunos teléfonos falla)
   renderer.xr.setReferenceSpaceType('local');
@@ -376,14 +381,14 @@ $('bAR').onclick = async () => {
     let m = actual(); if (m.cerrada) { AR.medidas.push({ p: [], cerrada: false }); m = actual(); }
     if (!m.p.length) m.plano = superficie ? { p: punto.slice(), n: superficie.n.slice() } : null;
     if (estimado) m.aprox = true;
-    m.p.push(punto.slice()); try { navigator.vibrate?.(15); } catch {} redibujar();
+    m.p.push(punto.slice()); pedido = { m, i: m.p.length - 1 }; try { navigator.vibrate?.(15); } catch {} redibujar();
   };
-  $('bDesAR').onclick = () => { const m = actual(); if (m.cerrada) m.cerrada = false; else if (m.p.length) m.p.pop(); else if (AR.medidas.length > 1) AR.medidas.pop(); redibujar(); };
+  $('bDesAR').onclick = () => { const m = actual(); if (m.cerrada) m.cerrada = false; else if (m.p.length) { m.p.pop(); soltar(anclas(m)[m.p.length]); anclas(m).length = m.p.length; } else if (AR.medidas.length > 1) AR.medidas.pop(); redibujar(); };
   let ojo = 0; // Borrar todo pide un segundo toque para no perder lo medido por error
   $('bNueva').onclick = () => {
     if (!AR.medidas.some((m) => m.p.length)) return;
     if (Date.now() - ojo > 3000) { ojo = Date.now(); $('bNueva').classList.add('ojo'); $('bNueva').textContent = '¿Borrar todo?'; setTimeout(() => { $('bNueva').classList.remove('ojo'); $('bNueva').textContent = '🗑 Borrar todo'; }, 3000); return; }
-    ojo = 0; AR.medidas = [{ p: [], cerrada: false }]; $('bNueva').classList.remove('ojo'); $('bNueva').textContent = '🗑 Borrar todo'; try { navigator.vibrate?.([20, 40, 20]); } catch {} redibujar();
+    ojo = 0; AR.medidas.forEach((m) => (m.anc || []).forEach(soltar)); AR.medidas = [{ p: [], cerrada: false }]; $('bNueva').classList.remove('ojo'); $('bNueva').textContent = '🗑 Borrar todo'; try { navigator.vibrate?.([20, 40, 20]); } catch {} redibujar();
   };
   $('bCerrar').onclick = () => { const m = actual(); if (m.p.length > 2) { m.cerrada = true; redibujar(); $('vivoNota').textContent = 'Figura cerrada: el dibujo con sus medidas queda en los resultados.'; } };
   $('bSalir').onclick = () => sesion.end();
@@ -413,7 +418,7 @@ $('bAR').onclick = async () => {
     const tt = (n[0] * (pl.p[0] - o[0]) + n[1] * (pl.p[1] - o[1]) + n[2] * (pl.p[2] - o[2])) / den;
     return tt > 0.1 && tt < 12 ? [o[0] + d[0] * tt, o[1] + d[1] * tt, o[2] + d[2] * tt] : null;
   };
-  let establesDesde = 0, vioSuperficie = false, recorrido = 0, ultCam = null;
+  let establesDesde = 0, vioSuperficie = false, recorrido = 0, ultCam = null, pedido = null, hitUsado = null;
   renderer.setAnimationLoop((t, frame) => {
     if (!frame) return;
     const ref = renderer.xr.getReferenceSpace(), vp = frame.getViewerPose(ref);
@@ -425,7 +430,17 @@ $('bAR').onclick = async () => {
       if (!establesDesde) establesDesde = t; estable = vioSuperficie && t - establesDesde > 800 && recorrido > 0.3;
     }
     const hits = frame.getHitTestResults(fuente), hitsP = fuentePuntos ? frame.getHitTestResults(fuentePuntos) : [];
-    estimado = false; punto = null; superficie = null;
+    // Actualizar cada punto con la posición corregida de su ancla
+    let movio = false;
+    AR.medidas.forEach((mm) => (mm.anc || []).forEach((a, i) => {
+      if (!a) return; let ps; try { ps = frame.getPose(a.anchorSpace, ref); } catch { ps = null; } if (!ps) return;
+      const q = ps.transform.position, M = ps.transform.matrix, viejo = mm.p[i];
+      if (viejo && Math.hypot(q.x - viejo[0], q.y - viejo[1], q.z - viejo[2]) > 0.002) { mm.p[i] = [q.x, q.y, q.z]; movio = true; }
+      if (i === 0 && mm.plano) { mm.plano.p = mm.p[0].slice(); mm.plano.n = [M[4], M[5], M[6]]; }
+    }));
+    if (movio) { redibujar3D(); tablaSucia = true; }
+    if (tablaSucia && t - ultTabla > 1000) { tablaAR(); tablaSucia = false; ultTabla = t; }
+    estimado = false; punto = null; superficie = null; hitUsado = null;
     const m = actual(), fija = AR.fijar && !m.cerrada && m.p.length && m.plano;
     if (fija && vp) {
       // 📌 Misma superficie: la mira se corta con el plano del primer punto (no se escapa al piso en los bordes de una mesa)
@@ -434,7 +449,7 @@ $('bAR').onclick = async () => {
     }
     if (!punto && hits.length) {
       const pose = hits[0].getPose(ref), M = pose.transform.matrix, p = pose.transform.position;
-      punto = [p.x, p.y, p.z]; ultMatriz = Array.from(M); vioSuperficie = true;
+      punto = [p.x, p.y, p.z]; ultMatriz = Array.from(M); vioSuperficie = true; hitUsado = hits[0];
       superficie = { p: punto.slice(), n: [M[4], M[5], M[6]] }; plano = superficie;
       reticula.visible = true; reticula.matrix.fromArray(M); matRet.color.set(0xffffff); sinDesde = 0; $('mira').className = '';
     }
@@ -449,6 +464,18 @@ $('bAR').onclick = async () => {
       else { reticula.visible = false; $('mira').className = 'sin'; }
       if (!sinDesde) sinDesde = t;
     }
+    // Crear el ancla del punto recién marcado, con los datos de este cuadro
+    if (pedido) {
+      const { m: pm, i } = pedido; pedido = null;
+      const q = pm.p[i], n = (i === 0 && pm.plano) ? pm.plano.n : (pm.plano && AR.fijar ? pm.plano.n : [0, 1, 0]);
+      const qt = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...n).normalize());
+      let prom = null;
+      try {
+        if (hitUsado && hitUsado.createAnchor && dist(q, punto || q) < 0.03) prom = hitUsado.createAnchor(); // pegada a la superficie detectada
+        else if (frame.createAnchor) prom = frame.createAnchor(new XRRigidTransform({ x: q[0], y: q[1], z: q[2] }, { x: qt.x, y: qt.y, z: qt.z, w: qt.w }), ref);
+      } catch { prom = null; }
+      prom?.then((a) => { if (pm.p.length > i && AR.medidas.includes(pm)) anclas(pm)[i] = a; else soltar(a); }).catch(() => {});
+    }
     if (punto && !estable) { $('vivo').textContent = 'Ubicándose… ' + Math.min(99, Math.round(recorrido / 0.3 * 100)) + ' %'; $('vivoNota').textContent = 'Mové el celular de lado a lado (unos 30 cm), apuntando a lo que vas a medir'; lineaViva.visible = false; $('bPunto').disabled = true; }
     else if (punto) { $('bPunto').disabled = false; mostrarVivo(); if (fija) $('vivoNota').textContent += ' · 📌 misma superficie'; }
     else $('bPunto').disabled = true;
@@ -461,7 +488,7 @@ $('bAR').onclick = async () => {
   });
 
   sesion.addEventListener('end', () => {
-    renderer.setAnimationLoop(null); fuente.cancel?.(); fuentePuntos?.cancel?.(); renderer.domElement.remove(); renderer.dispose();
+    renderer.setAnimationLoop(null); AR.medidas.forEach((m) => { (m.anc || []).forEach(soltar); if (m.anc) m.anc = []; }); fuente.cancel?.(); fuentePuntos?.cancel?.(); renderer.domElement.remove(); renderer.dispose();
     $('capa').classList.remove('on'); $('etiquetas').innerHTML = ''; AR.sesion = null; tablaAR();
     $('arEstado').textContent = 'Medición terminada. Podés seguir midiendo: las medidas anteriores quedan en la lista.';
   });
