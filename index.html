@@ -56,6 +56,7 @@ footer{margin:20px 0 8px;text-align:center;font-size:11px;color:var(--mut)}foote
 
 <div class="card"><table><thead><tr><th>Lado</th><th>GPS m</th><th>Pasos m</th><th>Δ alt</th></tr></thead><tbody id="tb"><tr><td colspan="4" style="text-align:center;color:var(--mut)">Todavía no hay lados</td></tr></tbody></table></div>
 <div class="row"><button class="bP" onclick="location.href='3d.html'">🧊 3D</button><button class="bP" onclick="location.href='mapa.html'">🛰️ Mapa</button><button class="bP" onclick="location.href='informe.html'">📄 Informe</button></div>
+<div class="row"><button class="bS" id="bSave">💾 Guardar medición</button><button class="bS" id="bOpen">📂 Abrir medición</button><input type="file" id="iFile" accept=".json,application/json" hidden></div>
 <div class="row"><button class="bS" id="bCsv">⬇ Exportar CSV</button><button class="bD" id="bReset">Borrar todo</button></div>
 
 <details><summary>⚙ Ajustes</summary><div class="card">
@@ -147,7 +148,15 @@ let raf=0;function render(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;
   $('tb').innerHTML=S.sides.length?S.sides.map((s,i)=>`<tr><td>${i+1}${S.closed&&i==S.sides.length-1?' (cierre)':''}</td><td>${f(s.gps)}</td><td>${f(s.pm)}</td><td>${sg(s.dAlt)}</td></tr>${prof(s)}`).join(''):'<tr><td colspan="4" style="text-align:center;color:var(--mut)">Todavía no hay lados</td></tr>';
 });}
 
-$('bStart').onclick=start;$('bPt').onclick=()=>addPt(false);$('bMark').onclick=()=>mark(false);
+$('bStart').onclick=start;
+$('bSave').onclick=()=>{const n=(prompt('Nombre de la medición:','terreno')||'terreno').replace(/[^\w\- ]/g,'').trim()||'terreno';
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'cinta-digital',nombre:n,fecha:new Date().toISOString(),datos:S})],{type:'application/json'}));
+  a.download=n+'.json';document.body.appendChild(a);a.click();a.remove();};
+$('bOpen').onclick=()=>$('iFile').click();
+$('iFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result),d=j.datos||j;
+  if(!Array.isArray(d.corners))throw 0;if(S.corners.length&&!confirm('Esto reemplaza la medición actual. ¿Seguir?'))return;
+  S=Object.assign({corners:[],sides:[],stepLen:.7,sens:1.5},d);tSteps=0;curPts=[];save();render();alert('Medición cargada: '+(j.nombre||f.name));}
+  catch(x){alert('El archivo no es una medición de Cinta Digital');}e.target.value='';};r.readAsText(f);};$('bPt').onclick=()=>addPt(false);$('bMark').onclick=()=>mark(false);
 $('bClose').onclick=()=>{if(S.corners.length>=2&&!S.closed)mark(true);};
 $('bUndo').onclick=()=>{if(!S.sides.length)return;S.sides.pop();if(S.closed)S.closed=false;else if(S.corners.length>1)S.corners.pop();tSteps=0;save();render();};
 $('bReset').onclick=()=>{if(confirm('¿Borrar todas las mediciones?')){S.corners=[];S.sides=[];S.closed=false;tSteps=0;save();render();}};

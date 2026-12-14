@@ -27,6 +27,9 @@ El botón **Mapa** muestra el terreno sobre foto satelital (también calles o h�
 ## Informe PDF
 El botón **Informe** arma un informe con la marca de The DOM Studio Web: resumen (área, hectáreas, perímetro, desnivel), planta con medidas, perfil de elevación, tabla de lados (GPS contra pasos) y coordenadas. Con **Guardar PDF** se descarga o se imprime.
 
+## Guardar y abrir mediciones
+**Guardar medición** descarga la medición en un archivo .json con el nombre que se elija. **Abrir medición** carga ese archivo en la página (en el mismo teléfono o en otro dispositivo) y reemplaza la medición actual; después el mapa, el 3D y el informe se arman con esos datos.
+
 ## Calibrar el paso
 Marcar 9 m con la cinta (3 tramos de 3 m), caminarlos normal y contar pasos. Largo = 9 ÷ pasos. Cargarlo en Ajustes.
 
