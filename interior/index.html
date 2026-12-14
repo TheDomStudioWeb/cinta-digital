@@ -189,9 +189,20 @@ if (location.hash === '#plano') pestaña('tPlano'); else if (location.hash === '
 const AR = { medidas: [{ p: [], cerrada: false }], sesion: null };
 const actual = () => AR.medidas[AR.medidas.length - 1];
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-function largo(m) { let t = 0; for (let i = 1; i < m.p.length; i++) t += dist(m.p[i - 1], m.p[i]); if (m.cerrada && m.p.length > 2) t += dist(m.p[m.p.length - 1], m.p[0]); return t; }
+// Cada lado se guarda tal como se vio al marcarlo (vector desde el punto anterior, en ese instante).
+// Así, si después la cámara reacomoda su mapa, lo ya medido no cambia. El lado que cierra la figura se toma al cerrarla.
+const mas = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+function vec(m, i) { return (m.v && m.v[i]) || [m.p[i][0] - m.p[i - 1][0], m.p[i][1] - m.p[i - 1][1], m.p[i][2] - m.p[i - 1][2]]; }
+function vecCierre(m) { const n = m.p.length; return m.vc || [m.p[0][0] - m.p[n - 1][0], m.p[0][1] - m.p[n - 1][1], m.p[0][2] - m.p[n - 1][2]]; }
+function ladosM(m) { const n = m.p.length, L = []; for (let i = 1; i < n; i++) L.push(Math.hypot(...vec(m, i))); if (m.cerrada && n > 2) L.push(Math.hypot(...vecCierre(m))); return L; }
+function forma(m) { // puntos rearmados con los lados medidos; al cerrar, la diferencia se reparte entre todos los vértices
+  const n = m.p.length, q = [m.p[0].slice()]; for (let i = 1; i < n; i++) q.push(mas(q[i - 1], vec(m, i)));
+  if (m.cerrada && n > 2) { const fin = mas(q[n - 1], vecCierre(m)), e = [fin[0] - q[0][0], fin[1] - q[0][1], fin[2] - q[0][2]]; for (let i = 1; i < n; i++) { const k = i / n; q[i] = [q[i][0] - e[0] * k, q[i][1] - e[1] * k, q[i][2] - e[2] * k]; } }
+  return q;
+}
+function largo(m) { return ladosM(m).reduce((a, b) => a + b, 0); }
 function area(m) { // área de un polígono en 3D (aunque no esté en un plano horizontal)
-  if (!m.cerrada || m.p.length < 3) return 0; let x = 0, y = 0, z = 0; const P = m.p;
+  if (!m.cerrada || m.p.length < 3) return 0; let x = 0, y = 0, z = 0; const P = forma(m);
   for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; x += a[1] * b[2] - a[2] * b[1]; y += a[2] * b[0] - a[0] * b[2]; z += a[0] * b[1] - a[1] * b[0]; }
   return Math.hypot(x, y, z) / 2;
 }
@@ -200,7 +211,7 @@ const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], punt = (a, b) => 
 const cruz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const unit = (a) => { const L = Math.hypot(...a) || 1; return a.map((x) => x / L); };
 function a2D(m) {
-  const P = m.p, o = P[0];
+  const P = forma(m), o = P[0];
   let n = [0, 0, 0];
   for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; n[0] += (a[1] - b[1]) * (a[2] + b[2]); n[1] += (a[2] - b[2]) * (a[0] + b[0]); n[2] += (a[0] - b[0]) * (a[1] + b[1]); }
   const e1 = sub(P[1], o);
@@ -231,7 +242,7 @@ function svgMedida(m, k) {
     const a = Q[i], b = Q[j], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
     let vx = -(b[1] - a[1]), vy = b[0] - a[0]; const L = Math.hypot(vx, vy) || 1; vx /= L; vy /= L;
     if (cerr && (vx * (mx - cx) + vy * (my - cy)) < 0) { vx = -vx; vy = -vy; } // hacia afuera de la figura
-    const t = cm(dist(m.p[i], m.p[j])), w = t.length * 4.6 + 10;
+    const t = cm(ladosM(m)[i]), w = t.length * 4.6 + 10;
     const lx = Math.min(ancho - w - 4, Math.max(w + 4, X(mx) + vx * 30)), ly = Y(my) + vy * 24;
     return `<rect x="${lx - w}" y="${ly - 14}" width="${2 * w}" height="28" rx="8" fill="#fff" stroke="#1f2a37" stroke-width="1.5"/><text x="${lx}" y="${ly + 5}" text-anchor="middle" font-size="15" font-weight="700" fill="#1f2a37">${t}</text>`;
   }).join('');
@@ -260,7 +271,7 @@ function tablaAR() {
   $('resAR').hidden = !ms.length;
   AR.svgs = ms.map((m, k) => svgMedida(m, k));
   $('tablaAR').innerHTML = ms.map((m, k) => {
-    const lados = []; for (let i = 1; i < m.p.length; i++) lados.push(dist(m.p[i - 1], m.p[i])); if (m.cerrada && m.p.length > 2) lados.push(dist(m.p[m.p.length - 1], m.p[0]));
+    const lados = ladosM(m);
     return `<div class="dib">${AR.svgs[k].replace('<svg ', '<svg style="width:100%;height:auto;display:block" ')}</div>
       <div class="row"><button class="bS" data-svg="${k}">⬇ SVG</button><button class="bS" data-png="${k}">🖼️ Imagen</button></div>
       <details class="corr"${m.factor ? ' open' : ''}><summary class="note" style="cursor:pointer;margin:6px 0">📏 Corregir con una medida conocida${m.factor ? ` · corregida ×${m.factor.toFixed(3).replace('.', ',')}` : ''}</summary>
@@ -276,11 +287,11 @@ function tablaAR() {
 $('tablaAR').onclick = (ev) => {
   const b = ev.target.closest('button'); if (!b) return;
   const ms = AR.medidas.filter((m) => m.p.length > 1);
-  const escalar = (m, f) => { const o = m.p[0]; m.p = m.p.map((q) => [o[0] + (q[0] - o[0]) * f, o[1] + (q[1] - o[1]) * f, o[2] + (q[2] - o[2]) * f]); m.factor = (m.factor || 1) * f; if (Math.abs(m.factor - 1) < 1e-6) delete m.factor; };
+  const escalar = (m, f) => { const o = m.p[0]; m.p = m.p.map((q) => [o[0] + (q[0] - o[0]) * f, o[1] + (q[1] - o[1]) * f, o[2] + (q[2] - o[2]) * f]); if (m.v) m.v = m.v.map((x) => x && x.map((c) => c * f)); if (m.vc) m.vc = m.vc.map((c) => c * f); m.factor = (m.factor || 1) * f; if (Math.abs(m.factor - 1) < 1e-6) delete m.factor; };
   if (b.dataset.corr) {
     const k = +b.dataset.corr, m = ms[k], i = +$('tablaAR').querySelector(`[data-lado="${k}"]`).value;
     const real = parseFloat(String($('tablaAR').querySelector(`[data-real="${k}"]`).value).replace(',', '.')) / 100;
-    const n = m.p.length, j = i + 1 < n ? i + 1 : 0, med = dist(m.p[i], m.p[j]);
+    const med = ladosM(m)[i];
     if (!(real > 0) || !(med > 0)) return;
     const f = real / med; (($('tablaAR').querySelector(`[data-todas="${k}"]`).checked) ? ms : [m]).forEach((x) => escalar(x, f)); tablaAR(); return;
   }
@@ -290,7 +301,7 @@ $('tablaAR').onclick = (ev) => {
 };
 function textoAR() {
   return AR.medidas.filter((m) => m.p.length > 1).map((m, k) => {
-    const l = []; for (let i = 1; i < m.p.length; i++) l.push(cm(dist(m.p[i - 1], m.p[i]))); if (m.cerrada && m.p.length > 2) l.push(cm(dist(m.p[m.p.length - 1], m.p[0])));
+    const l = ladosM(m).map(cm);
     return `Medida ${k + 1}: ${l.join(' + ')} = ${cm(largo(m))}${m.cerrada ? ' · área ' + m2(area(m)) : ''}`;
   }).join('\n') + '\n— Cinta Interior · The DOM Studio Web';
 }
@@ -299,7 +310,7 @@ $('bJsonAR').onclick = () => bajar('cinta-interior.json', new Blob([JSON.stringi
 $('bBorAR').onclick = () => { AR.medidas = [{ p: [], cerrada: false }]; tablaAR(); };
 $('fAR').onchange = async (e) => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  try { const j = JSON.parse(await f.text()); if (!Array.isArray(j.medidas)) throw 0; AR.medidas = j.medidas.filter((m) => Array.isArray(m.p) && m.p.length > 1).map((m) => ({ p: m.p, cerrada: !!m.cerrada, aprox: !!m.aprox, plano: m.plano || null, ...(m.factor ? { factor: m.factor } : {}) })); AR.medidas.push({ p: [], cerrada: false }); tablaAR(); $('resAR').scrollIntoView({ behavior: 'smooth' }); }
+  try { const j = JSON.parse(await f.text()); if (!Array.isArray(j.medidas)) throw 0; AR.medidas = j.medidas.filter((m) => Array.isArray(m.p) && m.p.length > 1).map((m) => ({ p: m.p, cerrada: !!m.cerrada, aprox: !!m.aprox, plano: m.plano || null, ...(m.factor ? { factor: m.factor } : {}), ...(Array.isArray(m.v) ? { v: m.v } : {}), ...(m.vc ? { vc: m.vc } : {}) })); AR.medidas.push({ p: [], cerrada: false }); tablaAR(); $('resAR').scrollIntoView({ behavior: 'smooth' }); }
   catch { $('arEstado').textContent = 'Ese archivo no es una medición de Cinta Interior.'; }
 };
 
@@ -382,16 +393,17 @@ $('bAR').onclick = async () => {
     let m = actual(); if (m.cerrada) { AR.medidas.push({ p: [], cerrada: false }); m = actual(); }
     if (!m.p.length) m.plano = superficie ? { p: punto.slice(), n: superficie.n.slice() } : null;
     if (estimado) m.aprox = true;
+    if (!m.v) m.v = []; if (m.p.length) m.v[m.p.length] = [punto[0] - m.p[m.p.length - 1][0], punto[1] - m.p[m.p.length - 1][1], punto[2] - m.p[m.p.length - 1][2]]; else m.v = [null];
     m.p.push(punto.slice()); pedido = { m, i: m.p.length - 1 }; try { navigator.vibrate?.(15); } catch {} redibujar();
   };
-  $('bDesAR').onclick = () => { const m = actual(); if (m.cerrada) m.cerrada = false; else if (m.p.length) { m.p.pop(); soltar(anclas(m)[m.p.length]); anclas(m).length = m.p.length; } else if (AR.medidas.length > 1) AR.medidas.pop(); redibujar(); };
+  $('bDesAR').onclick = () => { const m = actual(); if (m.cerrada) { m.cerrada = false; delete m.vc; } else if (m.p.length) { m.p.pop(); if (m.v) m.v.length = m.p.length; soltar(anclas(m)[m.p.length]); anclas(m).length = m.p.length; } else if (AR.medidas.length > 1) AR.medidas.pop(); redibujar(); };
   let ojo = 0; // Borrar todo pide un segundo toque para no perder lo medido por error
   $('bNueva').onclick = () => {
     if (!AR.medidas.some((m) => m.p.length)) return;
     if (Date.now() - ojo > 3000) { ojo = Date.now(); $('bNueva').classList.add('ojo'); $('bNueva').textContent = '¿Borrar todo?'; setTimeout(() => { $('bNueva').classList.remove('ojo'); $('bNueva').textContent = '🗑 Borrar todo'; }, 3000); return; }
     ojo = 0; AR.medidas.forEach((m) => (m.anc || []).forEach(soltar)); AR.medidas = [{ p: [], cerrada: false }]; $('bNueva').classList.remove('ojo'); $('bNueva').textContent = '🗑 Borrar todo'; try { navigator.vibrate?.([20, 40, 20]); } catch {} redibujar();
   };
-  $('bCerrar').onclick = () => { const m = actual(); if (m.p.length > 2) { m.cerrada = true; redibujar(); $('vivoNota').textContent = 'Figura cerrada: el dibujo con sus medidas queda en los resultados.'; } };
+  $('bCerrar').onclick = () => { const m = actual(); if (m.p.length > 2) { const n = m.p.length; m.vc = [m.p[0][0] - m.p[n - 1][0], m.p[0][1] - m.p[n - 1][1], m.p[0][2] - m.p[n - 1][2]]; m.cerrada = true; redibujar(); $('vivoNota').textContent = 'Figura cerrada: el dibujo con sus medidas queda en los resultados.'; } };
   $('bSalir').onclick = () => { if (!viva) return; viva = false; renderer.setAnimationLoop(null); try { sesion.end(); } catch {} };
 
   // Etiquetas de cada lado, proyectadas sobre la pantalla
@@ -399,7 +411,8 @@ $('bAR').onclick = async () => {
     const html = [];
     AR.medidas.forEach((m) => {
       const n = m.p.length, lados = []; for (let i = 1; i < n; i++) lados.push([m.p[i - 1], m.p[i]]); if (m.cerrada && n > 2) lados.push([m.p[n - 1], m.p[0]]);
-      lados.forEach(([a, b]) => { v.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2).project(cam); if (v.z < 1) html.push(`<div class="et" style="left:${(v.x + 1) / 2 * 100}%;top:${(1 - v.y) / 2 * 100}%">${cm(dist(a, b))}</div>`); });
+      const L = ladosM(m);
+      lados.forEach(([a, b], k) => { v.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2).project(cam); if (v.z < 1) html.push(`<div class="et" style="left:${(v.x + 1) / 2 * 100}%;top:${(1 - v.y) / 2 * 100}%">${cm(L[k])}</div>`); });
     });
     $('etiquetas').innerHTML = html.join('');
   }
@@ -436,7 +449,8 @@ $('bAR').onclick = async () => {
     AR.medidas.forEach((mm) => (mm.anc || []).forEach((a, i) => {
       if (!a) return; let ps; try { ps = frame.getPose(a.anchorSpace, ref); } catch { ps = null; } if (!ps) return;
       const q = ps.transform.position, M = ps.transform.matrix, viejo = mm.p[i];
-      if (viejo && Math.hypot(q.x - viejo[0], q.y - viejo[1], q.z - viejo[2]) > 0.002) { mm.p[i] = [q.x, q.y, q.z]; movio = true; }
+      const salto = viejo ? Math.hypot(q.x - viejo[0], q.y - viejo[1], q.z - viejo[2]) : 0;
+      if (vp && !vp.emulatedPosition && salto > 0.002 && salto < 0.05) { mm.p[i] = [q.x, q.y, q.z]; movio = true; } // un salto grande es un error de la cámara: se ignora
       if (i === 0 && mm.plano) { mm.plano.p = mm.p[0].slice(); mm.plano.n = [M[4], M[5], M[6]]; }
     }));
     if (movio) { redibujar3D(); tablaSucia = true; }
@@ -472,8 +486,7 @@ $('bAR').onclick = async () => {
       const qt = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...n).normalize());
       let prom = null;
       try {
-        if (hitUsado && hitUsado.createAnchor && dist(q, punto || q) < 0.03) prom = hitUsado.createAnchor(); // pegada a la superficie detectada
-        else if (frame.createAnchor) prom = frame.createAnchor(new XRRigidTransform({ x: q[0], y: q[1], z: q[2] }, { x: qt.x, y: qt.y, z: qt.z, w: qt.w }), ref);
+        if (frame.createAnchor) prom = frame.createAnchor(new XRRigidTransform({ x: q[0], y: q[1], z: q[2] }, { x: qt.x, y: qt.y, z: qt.z, w: qt.w }), ref);
       } catch { prom = null; }
       prom?.then((a) => { if (!viva) return; if (pm.p.length > i && AR.medidas.includes(pm)) anclas(pm)[i] = a; else soltar(a); }).catch(() => {});
     }
