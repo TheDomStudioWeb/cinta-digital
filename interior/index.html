@@ -38,7 +38,10 @@ a.volver{color:var(--ac);text-decoration:none;font-size:14px}
 #capa .abajo{position:absolute;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px;pointer-events:auto}
 #capa .abajo button{min-height:56px;font-size:15px}
 #capa .fila2{position:absolute;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;pointer-events:auto}
-#capa .fila2 button{flex:1;min-height:48px;font-size:14px;background:rgba(42,51,64,.92);color:#fff}
+#capa .fila2 button{flex:1;min-height:48px;font-size:13px;background:rgba(42,51,64,.92);color:#fff;padding:6px 4px}
+#capa .fila2 button[aria-pressed=true]{background:rgba(245,179,1,.92);color:#111}
+#bNueva.ojo{background:#c62828!important}
+.dib{background:#fff;border-radius:10px;overflow:hidden;margin:8px 0}
 #mira{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.5)}
 #mira::after{content:'';position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;background:#fff;border-radius:50%}
 #mira.sin{border-color:var(--bad)}
@@ -79,11 +82,14 @@ a.volver{color:var(--ac);text-decoration:none;font-size:14px}
 <section id="pAR">
   <div class="card">
     <div class="lbl">Cómo se usa</div>
-    <div class="note">1. Tocá <b>Empezar</b> y mové el celular despacio apuntando al piso o a la pared, hasta que la mira se ponga blanca.<br>
+    <div class="note">1. Tocá <b>Empezar</b> y mové el celular <b>de lado a lado unos segundos</b> apuntando a lo que vas a medir (la mesa, el piso, la pared), hasta que la mira se ponga blanca y diga «Listo».<br>
     2. Apuntá al primer extremo y tocá <b>+ Punto</b>. Apuntá al siguiente: la medida se ve en vivo.<br>
-    3. Seguí sumando puntos para encadenar lados. <b>Cerrar</b> une el último con el primero y calcula el área. <b>Nueva</b> empieza otra medida.</div>
+    3. Seguí sumando puntos para encadenar lados. <b>Cerrar figura</b> une el último con el primero, calcula el área y <b>dibuja la figura con sus medidas</b> para bajarla.<br>
+    4. <b>📌 Misma superficie</b> (activado): todos los puntos de una medida quedan sobre la superficie del primero, ideal para mesas, muebles y ventanas. Desactivalo para medir alturas (del piso al techo, por ejemplo).<br>
+    5. <b>Borrar todo</b> limpia lo medido para empezar de cero (tocalo dos veces).</div>
   </div>
   <div class="row"><button class="bP" id="bAR">▶ Empezar a medir</button></div>
+  <div class="row"><label class="bS" style="justify-content:center;border-radius:12px;padding:12px;font-weight:700;margin:0;cursor:pointer;text-align:center">📂 Abrir medición guardada<input id="fAR" type="file" accept=".json,application/json" hidden></label></div>
   <div class="note" id="arEstado">Revisando si este teléfono puede medir con la cámara…</div>
   <div class="card" id="resAR" hidden>
     <div class="lbl">Mediciones</div>
@@ -150,7 +156,7 @@ Con foto, la medida es correcta solo sobre el mismo plano que la referencia y co
 
 <div id="capa"><div id="mira" class="sin"></div><div id="etiquetas"></div>
   <div class="arriba"><div class="pill"><div id="vivo">—</div><div id="vivoNota">Mové el celular para detectar superficies</div></div><button class="pill bS" id="bSalir" style="min-height:44px">✕ Terminar</button></div>
-  <div class="fila2"><button id="bNueva">Nueva</button><button id="bCerrar">Cerrar figura</button></div>
+  <div class="fila2"><button id="bNueva">🗑 Borrar todo</button><button id="bFijar" aria-pressed="true">📌 Misma superficie</button><button id="bCerrar">⟲ Cerrar figura</button></div>
   <div class="abajo"><button class="bS" id="bDesAR">↶ Deshacer</button><button class="bP" id="bPunto">+ Punto</button><button class="bS" id="bTotal" disabled>Σ —</button></div>
 </div>
 
@@ -188,15 +194,83 @@ function area(m) { // área de un polígono en 3D (aunque no esté en un plano h
   for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; x += a[1] * b[2] - a[2] * b[1]; y += a[2] * b[0] - a[0] * b[2]; z += a[0] * b[1] - a[1] * b[0]; }
   return Math.hypot(x, y, z) / 2;
 }
+// Dibujo de una medida vista de frente: los puntos se pasan al plano que mejor los contiene (2D) y se dibujan con sus medidas
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], punt = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cruz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const unit = (a) => { const L = Math.hypot(...a) || 1; return a.map((x) => x / L); };
+function a2D(m) {
+  const P = m.p, o = P[0];
+  let n = [0, 0, 0];
+  for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; n[0] += (a[1] - b[1]) * (a[2] + b[2]); n[1] += (a[2] - b[2]) * (a[0] + b[0]); n[2] += (a[0] - b[0]) * (a[1] + b[1]); }
+  const e1 = sub(P[1], o);
+  if (Math.hypot(...n) < 1e-6) { // línea recta: cualquier plano que la contenga, preferentemente el de la superficie
+    n = m.plano ? m.plano.n : [0, 1, 0];
+    if (Math.hypot(...cruz(unit(e1), unit(n))) < 0.2) n = cruz(e1, Math.abs(e1[1]) < 0.9 * Math.hypot(...e1) ? [0, 1, 0] : [1, 0, 0]);
+  }
+  n = unit(n);
+  let u, w;
+  if (Math.abs(n[1]) < 0.7) { // figura de pie (pared, ventana, altura): arriba en el dibujo = arriba de verdad
+    w = unit(sub([0, 1, 0], n.map((x) => x * n[1]))); u = cruz(w, n);
+    if (punt(u, e1) < 0) u = u.map((x) => -x);
+    return P.map((q) => { const d = sub(q, o); return [punt(d, u), -punt(d, w)]; });
+  }
+  u = sub(e1, n.map((x) => x * punt(e1, n))); u = unit(u); w = cruz(n, u);
+  return P.map((q) => { const d = sub(q, o); return [punt(d, u), -punt(d, w)]; });
+}
+function svgMedida(m, k) {
+  const Q = a2D(m), n = Q.length, cerr = m.cerrada && n > 2;
+  const xs = Q.map((q) => q[0]), ys = Q.map((q) => q[1]);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  const ancho = 720, mg = 110, e = (ancho - 2 * mg) / Math.max(maxX - minX, maxY - minY, 0.05), alto = Math.round((maxY - minY) * e + 2 * mg + 70);
+  const X = (x) => mg + (x - minX) * e + ((ancho - 2 * mg) - (maxX - minX) * e) / 2, Y = (y) => 100 + (y - minY) * e;
+  const cx = xs.reduce((a, b) => a + b, 0) / n, cy = ys.reduce((a, b) => a + b, 0) / n;
+  const pts = Q.map((q) => X(q[0]).toFixed(1) + ',' + Y(q[1]).toFixed(1)).join(' ');
+  const lados = []; for (let i = 1; i < n; i++) lados.push([i - 1, i]); if (cerr) lados.push([n - 1, 0]);
+  const etq = lados.map(([i, j]) => {
+    const a = Q[i], b = Q[j], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+    let vx = -(b[1] - a[1]), vy = b[0] - a[0]; const L = Math.hypot(vx, vy) || 1; vx /= L; vy /= L;
+    if (cerr && (vx * (mx - cx) + vy * (my - cy)) < 0) { vx = -vx; vy = -vy; } // hacia afuera de la figura
+    const t = cm(dist(m.p[i], m.p[j])), w = t.length * 4.6 + 10;
+    const lx = Math.min(ancho - w - 4, Math.max(w + 4, X(mx) + vx * 30)), ly = Y(my) + vy * 24;
+    return `<rect x="${lx - w}" y="${ly - 14}" width="${2 * w}" height="28" rx="8" fill="#fff" stroke="#1f2a37" stroke-width="1.5"/><text x="${lx}" y="${ly + 5}" text-anchor="middle" font-size="15" font-weight="700" fill="#1f2a37">${t}</text>`;
+  }).join('');
+  // Ángulos interiores (para ver si las esquinas son a escuadra)
+  const ang = cerr ? Q.map((q, i) => {
+    const a = Q[(i - 1 + n) % n], b = Q[(i + 1) % n], u1 = unit([a[0] - q[0], a[1] - q[1], 0]), u2 = unit([b[0] - q[0], b[1] - q[1], 0]);
+    const g = Math.acos(Math.max(-1, Math.min(1, u1[0] * u2[0] + u1[1] * u2[1]))) * 180 / Math.PI;
+    const bx = u1[0] + u2[0], by = u1[1] + u2[1], L = Math.hypot(bx, by) || 1;
+    return `<text x="${X(q[0]) + bx / L * 34}" y="${Y(q[1]) + by / L * 34 + 4}" text-anchor="middle" font-size="14" fill="#6b7686">${Math.round(g)}°</text>`;
+  }).join('') : '';
+  const sbm = [0.1, 0.2, 0.5, 1, 2, 5].find((v) => v * e > 70) || 5;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ancho} ${alto}" width="${ancho}" height="${alto}" font-family="Inter,system-ui,sans-serif">
+<rect width="100%" height="100%" fill="#fff"/>
+<text x="24" y="38" font-size="22" font-weight="800" fill="#1f2a37">Medida ${k + 1}${cerr ? ' · figura cerrada' : ''}</text>
+<text x="24" y="62" font-size="14" fill="#5b6675">${cerr ? 'Perímetro ' + cm(largo(m)) + ' · Área ' + m2(area(m)) : 'Total ' + cm(largo(m))}</text>
+${cerr ? `<polygon points="${pts}" fill="rgba(245,179,1,.12)" stroke="#1f2a37" stroke-width="4" stroke-linejoin="round"/>` : `<polyline points="${pts}" fill="none" stroke="#1f2a37" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`}
+${Q.map((q) => `<circle cx="${X(q[0])}" cy="${Y(q[1])}" r="6" fill="#f5b301" stroke="#1f2a37" stroke-width="2"/>`).join('')}
+${ang}${etq}
+<g transform="translate(24 ${alto - 34})"><line x1="0" y1="0" x2="${sbm * e}" y2="0" stroke="#1f2a37" stroke-width="3"/><line x1="0" y1="-6" x2="0" y2="6" stroke="#1f2a37" stroke-width="2"/><line x1="${sbm * e}" y1="-6" x2="${sbm * e}" y2="6" stroke="#1f2a37" stroke-width="2"/><text x="${sbm * e / 2}" y="22" text-anchor="middle" font-size="14" fill="#1f2a37">${cm(sbm)}</text></g>
+<text x="${ancho - 24}" y="${alto - 18}" text-anchor="end" font-size="12" fill="#8a94a3">Cinta Interior · The DOM Studio Web · thedomstudioweb.github.io</text>
+</svg>`;
+}
+AR.svgs = [];
 function tablaAR() {
   const ms = AR.medidas.filter((m) => m.p.length > 1);
   $('resAR').hidden = !ms.length;
+  AR.svgs = ms.map((m, k) => svgMedida(m, k));
   $('tablaAR').innerHTML = ms.map((m, k) => {
     const lados = []; for (let i = 1; i < m.p.length; i++) lados.push(dist(m.p[i - 1], m.p[i])); if (m.cerrada && m.p.length > 2) lados.push(dist(m.p[m.p.length - 1], m.p[0]));
-    return `<table style="margin:8px 0"><thead><tr><th>Medida ${k + 1}${m.cerrada ? ' · figura cerrada' : ''}</th><th>Largo</th></tr></thead><tbody>${lados.map((l, i) => `<tr><td>Lado ${i + 1}</td><td>${cm(l)}</td></tr>`).join('')}
+    return `<div class="dib">${AR.svgs[k].replace('<svg ', '<svg style="width:100%;height:auto;display:block" ')}</div>
+      <div class="row"><button class="bS" data-svg="${k}">⬇ SVG</button><button class="bS" data-png="${k}">🖼️ Imagen</button></div>
+      <table style="margin:8px 0 18px"><thead><tr><th>Medida ${k + 1}${m.cerrada ? ' · figura cerrada' : ''}${m.aprox ? ' · aprox.' : ''}</th><th>Largo</th></tr></thead><tbody>${lados.map((l, i) => `<tr><td>Lado ${i + 1}</td><td>${cm(l)}</td></tr>`).join('')}
       <tr><td><b>${m.cerrada ? 'Perímetro' : 'Total'}</b></td><td><b>${cm(largo(m))}</b></td></tr>${m.cerrada ? `<tr><td><b>Área</b></td><td><b>${m2(area(m))}</b></td></tr>` : ''}</tbody></table>`;
   }).join('');
 }
+$('tablaAR').onclick = (ev) => {
+  const b = ev.target.closest('button'); if (!b) return;
+  if (b.dataset.svg) bajar(`medida-${+b.dataset.svg + 1}.svg`, new Blob([AR.svgs[+b.dataset.svg]], { type: 'image/svg+xml' }));
+  if (b.dataset.png) { const svg = AR.svgs[+b.dataset.png], im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.width * 2; c.height = im.height * 2; const g = c.getContext('2d'); g.scale(2, 2); g.drawImage(im, 0, 0); c.toBlob((bl) => bajar(`medida-${+b.dataset.png + 1}.png`, bl), 'image/png'); }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); }
+};
 function textoAR() {
   return AR.medidas.filter((m) => m.p.length > 1).map((m, k) => {
     const l = []; for (let i = 1; i < m.p.length; i++) l.push(cm(dist(m.p[i - 1], m.p[i]))); if (m.cerrada && m.p.length > 2) l.push(cm(dist(m.p[m.p.length - 1], m.p[0])));
@@ -206,6 +280,11 @@ function textoAR() {
 $('bCopAR').onclick = (e) => copiar(textoAR(), e.target);
 $('bJsonAR').onclick = () => bajar('cinta-interior.json', new Blob([JSON.stringify({ app: 'cinta-interior', version: 1, fecha: new Date().toISOString(), unidad: 'm', medidas: AR.medidas.filter((m) => m.p.length > 1) }, null, 1)], { type: 'application/json' }));
 $('bBorAR').onclick = () => { AR.medidas = [{ p: [], cerrada: false }]; tablaAR(); };
+$('fAR').onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { const j = JSON.parse(await f.text()); if (!Array.isArray(j.medidas)) throw 0; AR.medidas = j.medidas.filter((m) => Array.isArray(m.p) && m.p.length > 1).map((m) => ({ p: m.p, cerrada: !!m.cerrada, aprox: !!m.aprox, plano: m.plano || null })); AR.medidas.push({ p: [], cerrada: false }); tablaAR(); $('resAR').scrollIntoView({ behavior: 'smooth' }); }
+  catch { $('arEstado').textContent = 'Ese archivo no es una medición de Cinta Interior.'; }
+};
 
 let soporta = false;
 (async () => {
@@ -252,12 +331,13 @@ $('bAR').onclick = async () => {
 
   // Espacio «local»: siempre disponible en AR (el motor por defecto pide «local-floor», que hay que solicitar aparte y en algunos teléfonos falla)
   renderer.xr.setReferenceSpaceType('local');
-  let fuente;
+  let fuente, fuentePuntos = null;
   try {
     await renderer.xr.setSession(sesion);
     const espacioVisor = await sesion.requestReferenceSpace('viewer');
-    try { fuente = await sesion.requestHitTestSource({ space: espacioVisor, entityTypes: ['plane', 'point'] }); }
-    catch { fuente = await sesion.requestHitTestSource({ space: espacioVisor }); }
+    // Superficies detectadas (su orientación es confiable) y, aparte, puntos sueltos (solo para ubicar, nunca para orientar)
+    try { fuente = await sesion.requestHitTestSource({ space: espacioVisor, entityTypes: ['plane'] }); } catch { fuente = await sesion.requestHitTestSource({ space: espacioVisor }); }
+    try { fuentePuntos = await sesion.requestHitTestSource({ space: espacioVisor, entityTypes: ['point'] }); } catch { fuentePuntos = null; }
   } catch (e) {
     console.error(e);
     try { await sesion.end(); } catch {}
@@ -268,10 +348,27 @@ $('bAR').onclick = async () => {
   let punto = null; // posición actual de la mira sobre una superficie
   const v = new THREE.Vector3();
 
-  $('bPunto').onclick = () => { if (!punto) return; const m = actual(); if (m.cerrada) AR.medidas.push({ p: [], cerrada: false }); actual().p.push(punto.slice()); try { navigator.vibrate?.(15); } catch {} redibujar(); };
+  let estable = false, superficie = null; // superficie = plano bajo la mira, solo si viene de una superficie detectada
+  AR.fijar = AR.fijar !== false;
+  const marcarFijar = () => $('bFijar').setAttribute('aria-pressed', AR.fijar);
+  marcarFijar();
+  $('bFijar').onclick = () => { AR.fijar = !AR.fijar; marcarFijar(); };
+  $('bPunto').onclick = () => {
+    if (!punto) return;
+    if (!estable) { $('vivoNota').textContent = 'Esperá: el celular todavía se está ubicando. Movelo de lado a lado.'; return; }
+    let m = actual(); if (m.cerrada) { AR.medidas.push({ p: [], cerrada: false }); m = actual(); }
+    if (!m.p.length) m.plano = superficie ? { p: punto.slice(), n: superficie.n.slice() } : null;
+    if (estimado) m.aprox = true;
+    m.p.push(punto.slice()); try { navigator.vibrate?.(15); } catch {} redibujar();
+  };
   $('bDesAR').onclick = () => { const m = actual(); if (m.cerrada) m.cerrada = false; else if (m.p.length) m.p.pop(); else if (AR.medidas.length > 1) AR.medidas.pop(); redibujar(); };
-  $('bNueva').onclick = () => { if (actual().p.length) AR.medidas.push({ p: [], cerrada: false }); redibujar(); };
-  $('bCerrar').onclick = () => { const m = actual(); if (m.p.length > 2) { m.cerrada = true; redibujar(); } };
+  let ojo = 0; // Borrar todo pide un segundo toque para no perder lo medido por error
+  $('bNueva').onclick = () => {
+    if (!AR.medidas.some((m) => m.p.length)) return;
+    if (Date.now() - ojo > 3000) { ojo = Date.now(); $('bNueva').classList.add('ojo'); $('bNueva').textContent = '¿Borrar todo?'; setTimeout(() => { $('bNueva').classList.remove('ojo'); $('bNueva').textContent = '🗑 Borrar todo'; }, 3000); return; }
+    ojo = 0; AR.medidas = [{ p: [], cerrada: false }]; $('bNueva').classList.remove('ojo'); $('bNueva').textContent = '🗑 Borrar todo'; try { navigator.vibrate?.([20, 40, 20]); } catch {} redibujar();
+  };
+  $('bCerrar').onclick = () => { const m = actual(); if (m.p.length > 2) { m.cerrada = true; redibujar(); $('vivoNota').textContent = 'Figura cerrada: el dibujo con sus medidas queda en los resultados.'; } };
   $('bSalir').onclick = () => sesion.end();
 
   // Etiquetas de cada lado, proyectadas sobre la pantalla
@@ -292,36 +389,49 @@ $('bAR').onclick = async () => {
     if (ult) { $('vivo').textContent = cm(dist(ult, punto)); $('vivoNota').textContent = estimado ? 'aprox. · sobre la superficie recordada' : 'desde el último punto'; lineaViva.visible = true; lineaViva.geometry.setFromPoints([new THREE.Vector3(...ult), new THREE.Vector3(...punto)]); lineaViva.computeLineDistances(); }
     else { $('vivo').textContent = estimado ? 'Aprox.' : 'Listo'; $('vivoNota').textContent = estimado ? 'Superficie recordada: podés marcar, mejor cerca de un detalle' : 'Apuntá al primer extremo y tocá + Punto'; lineaViva.visible = false; }
   };
+  // Rayo de la mira (centro de la pantalla) cortado con un plano
+  const cortar = (vp, pl) => {
+    const M = vp.transform.matrix, o = [M[12], M[13], M[14]], d = [-M[8], -M[9], -M[10]], n = pl.n;
+    const den = n[0] * d[0] + n[1] * d[1] + n[2] * d[2]; if (Math.abs(den) < 0.12) return null;
+    const tt = (n[0] * (pl.p[0] - o[0]) + n[1] * (pl.p[1] - o[1]) + n[2] * (pl.p[2] - o[2])) / den;
+    return tt > 0.1 && tt < 12 ? [o[0] + d[0] * tt, o[1] + d[1] * tt, o[2] + d[2] * tt] : null;
+  };
+  let establesDesde = 0, vioSuperficie = false;
   renderer.setAnimationLoop((t, frame) => {
     if (!frame) return;
-    const ref = renderer.xr.getReferenceSpace(), hits = frame.getHitTestResults(fuente);
-    estimado = false;
-    if (hits.length) {
+    const ref = renderer.xr.getReferenceSpace(), vp = frame.getViewerPose(ref);
+    // El celular tiene que estar bien ubicado (sin posición «emulada») y haber visto una superficie de verdad
+    if (!vp || vp.emulatedPosition) { establesDesde = 0; estable = false; }
+    else { if (!establesDesde) establesDesde = t; estable = vioSuperficie && t - establesDesde > 800; }
+    const hits = frame.getHitTestResults(fuente), hitsP = fuentePuntos ? frame.getHitTestResults(fuentePuntos) : [];
+    estimado = false; punto = null; superficie = null;
+    const m = actual(), fija = AR.fijar && !m.cerrada && m.p.length && m.plano;
+    if (fija && vp) {
+      // 📌 Misma superficie: la mira se corta con el plano del primer punto (no se escapa al piso en los bordes de una mesa)
+      punto = cortar(vp, m.plano);
+      if (punto) { superficie = m.plano; reticula.visible = true; reticula.matrix.makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...m.plano.n))); reticula.matrix.setPosition(...punto); matRet.color.set(0xffffff); $('mira').className = ''; sinDesde = 0; }
+    }
+    if (!punto && hits.length) {
       const pose = hits[0].getPose(ref), M = pose.transform.matrix, p = pose.transform.position;
-      punto = [p.x, p.y, p.z]; ultMatriz = Array.from(M);
-      // Normal de la superficie = eje Y de la pose. Si no es confiable (punto suelto), pared vertical mirando a la cámara.
-      let n = [M[4], M[5], M[6]];
-      const vp = frame.getViewerPose(ref);
-      if (vp && Math.abs(n[1]) < 0.85) { const c = vp.transform.position, h = [c.x - p.x, 0, c.z - p.z], L = Math.hypot(h[0], h[2]); if (L > 0.01 && Math.abs(n[0] * h[0] / L + n[2] * h[2] / L) < 0.5) n = [h[0] / L, 0, h[2] / L]; }
-      plano = { p: punto.slice(), n };
-      reticula.visible = true; reticula.matrix.fromArray(M); matRet.color.set(0xffffff); sinDesde = 0;
-      $('mira').className = '';
-    } else {
-      punto = null; const vp = frame.getViewerPose(ref);
-      if (plano && vp) {
-        const M = vp.transform.matrix, o = [M[12], M[13], M[14]], d = [-M[8], -M[9], -M[10]], n = plano.n;
-        const den = n[0] * d[0] + n[1] * d[1] + n[2] * d[2];
-        if (Math.abs(den) > 0.15) {
-          const tt = (n[0] * (plano.p[0] - o[0]) + n[1] * (plano.p[1] - o[1]) + n[2] * (plano.p[2] - o[2])) / den;
-          if (tt > 0.15 && tt < 12) { punto = [o[0] + d[0] * tt, o[1] + d[1] * tt, o[2] + d[2] * tt]; estimado = true; }
-        }
-      }
+      punto = [p.x, p.y, p.z]; ultMatriz = Array.from(M); vioSuperficie = true;
+      superficie = { p: punto.slice(), n: [M[4], M[5], M[6]] }; plano = superficie;
+      reticula.visible = true; reticula.matrix.fromArray(M); matRet.color.set(0xffffff); sinDesde = 0; $('mira').className = '';
+    }
+    if (!punto && hitsP.length) {
+      // Punto suelto: sirve para ubicar, pero su orientación no es confiable; no se recuerda como superficie
+      const p = hitsP[0].getPose(ref).transform.position; punto = [p.x, p.y, p.z];
+      reticula.visible = true; reticula.matrix.identity(); reticula.matrix.setPosition(...punto); matRet.color.set(0xffffff); sinDesde = 0; $('mira').className = '';
+    }
+    if (!punto) {
+      if (plano && vp) { punto = cortar(vp, plano); estimado = !!punto; }
       if (estimado) { reticula.visible = true; if (ultMatriz) { reticula.matrix.fromArray(ultMatriz); reticula.matrix.setPosition(...punto); } matRet.color.set(0xf5b301); $('mira').className = 'est'; }
       else { reticula.visible = false; $('mira').className = 'sin'; }
       if (!sinDesde) sinDesde = t;
     }
-    if (punto) mostrarVivo();
-    else {
+    if (punto && !estable) { $('vivo').textContent = 'Ubicándose…'; $('vivoNota').textContent = 'Mové el celular de lado a lado unos segundos, apuntando a lo que vas a medir'; lineaViva.visible = false; $('bPunto').disabled = true; }
+    else if (punto) { $('bPunto').disabled = false; mostrarVivo(); if (fija) $('vivoNota').textContent += ' · 📌 misma superficie'; }
+    else $('bPunto').disabled = true;
+    if (!punto) {
       $('vivo').textContent = '—'; lineaViva.visible = false;
       $('vivoNota').textContent = t - sinDesde > 2500 ? 'Pared lisa o con mucho brillo: apuntá a un borde, un enchufe, un cuadro o un trocito de cinta pegado, y después volvé' : 'Mové el celular despacio para detectar superficies';
     }
@@ -330,7 +440,7 @@ $('bAR').onclick = async () => {
   });
 
   sesion.addEventListener('end', () => {
-    renderer.setAnimationLoop(null); fuente.cancel?.(); renderer.domElement.remove(); renderer.dispose();
+    renderer.setAnimationLoop(null); fuente.cancel?.(); fuentePuntos?.cancel?.(); renderer.domElement.remove(); renderer.dispose();
     $('capa').classList.remove('on'); $('etiquetas').innerHTML = ''; AR.sesion = null; tablaAR();
     $('arEstado').textContent = 'Medición terminada. Podés seguir midiendo: las medidas anteriores quedan en la lista.';
   });

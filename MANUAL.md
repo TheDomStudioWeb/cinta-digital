@@ -67,3 +67,11 @@ Marcar 9 m con la cinta (3 tramos de 3 m), caminarlos normal y contar pasos. Lar
   - *«¿Qué tan preciso es?»:* en las pruebas con datos simulados, con 2 cm de temblor de mano, las paredes salen al centímetro y los radios con error de 1 a 4 %. En un recorrido real se suma un error chico de la cámara (1 a 2 % en recorridos largos); cerrar el plano en el punto de partida lo corrige bastante.
   - *«En iPhone no anda»:* el recorrido necesita realidad aumentada en el navegador, que solo tiene Android con Chrome. En iPhone se puede ver el ejemplo y abrir recorridos guardados.
 - Desarrollado por The DOM Studio Web.
+
+## Cinta Interior · Medir (cambios del 14/12/2026)
+- **Antes de marcar:** mover el celular de lado a lado unos segundos apuntando a lo que se va a medir. Mientras dice «Ubicándose…» el botón + Punto está apagado: así se evita marcar antes de que la cámara calcule bien las distancias (eso daba medidas cualquiera).
+- **📌 Misma superficie (activado por defecto):** todos los puntos de una medida quedan sobre la superficie del primero. En una mesa, aunque la mira pase el borde y apunte al piso, el punto sigue sobre la mesa. Para medir alturas (del piso al techo) hay que desactivarlo.
+- **Cerrar figura:** une el último punto con el primero y en los resultados aparece el **dibujo de la figura** con la medida de cada lado, los ángulos de las esquinas (para ver si está a escuadra), el perímetro y el área. Cada dibujo se baja como **SVG** o como **imagen**.
+- **🗑 Borrar todo:** borra todo lo medido para empezar de cero. Hay que tocarlo dos veces (el primer toque pregunta «¿Borrar todo?»).
+- **📂 Abrir medición guardada:** vuelve a abrir un archivo guardado con «💾 Guardar», con sus dibujos.
+- *«Midió una mesa de 60 cm como 1 m»:* pasaba porque en la esquina la mira se escapaba al piso, o se marcó antes de que el celular se ubicara. Con «Misma superficie» y la espera de «Ubicándose…» quedó resuelto; conviene empezar el primer punto con la mira bien apoyada sobre la mesa.
