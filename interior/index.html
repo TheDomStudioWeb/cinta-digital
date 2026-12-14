@@ -339,7 +339,8 @@ $('bAR').onclick = async () => {
   // Anclas: cada punto queda pegado al lugar real. Cuando la cámara corrige su mapa del ambiente, el ancla se corrige con él
   // (sin anclas, el punto queda en la coordenada vieja y se «corre» de la esquina marcada).
   const anclas = (m) => { if (!m.anc) Object.defineProperty(m, 'anc', { value: [], writable: true, enumerable: false }); return m.anc; };
-  const soltar = (a) => { try { a?.delete?.(); } catch {} };
+  let viva = true; // con la sesión terminada no se tocan las anclas: Chrome las libera solo (borrarlas después hacía caer la página)
+  const soltar = (a) => { if (!viva) return; try { a?.delete?.(); } catch {} };
   let tablaSucia = false, ultTabla = 0;
   function redibujar3D() {
     grupo.clear();
@@ -391,7 +392,7 @@ $('bAR').onclick = async () => {
     ojo = 0; AR.medidas.forEach((m) => (m.anc || []).forEach(soltar)); AR.medidas = [{ p: [], cerrada: false }]; $('bNueva').classList.remove('ojo'); $('bNueva').textContent = '🗑 Borrar todo'; try { navigator.vibrate?.([20, 40, 20]); } catch {} redibujar();
   };
   $('bCerrar').onclick = () => { const m = actual(); if (m.p.length > 2) { m.cerrada = true; redibujar(); $('vivoNota').textContent = 'Figura cerrada: el dibujo con sus medidas queda en los resultados.'; } };
-  $('bSalir').onclick = () => sesion.end();
+  $('bSalir').onclick = () => { if (!viva) return; viva = false; renderer.setAnimationLoop(null); try { sesion.end(); } catch {} };
 
   // Etiquetas de cada lado, proyectadas sobre la pantalla
   function etiquetas(cam) {
@@ -420,7 +421,7 @@ $('bAR').onclick = async () => {
   };
   let establesDesde = 0, vioSuperficie = false, recorrido = 0, ultCam = null, pedido = null, hitUsado = null;
   renderer.setAnimationLoop((t, frame) => {
-    if (!frame) return;
+    if (!frame || !viva) return;
     const ref = renderer.xr.getReferenceSpace(), vp = frame.getViewerPose(ref);
     // El celular tiene que estar bien ubicado (sin posición «emulada») y haber visto una superficie de verdad
     // y haberse movido unos 30 cm en total: con poco movimiento la cámara calcula mal la escala
@@ -474,7 +475,7 @@ $('bAR').onclick = async () => {
         if (hitUsado && hitUsado.createAnchor && dist(q, punto || q) < 0.03) prom = hitUsado.createAnchor(); // pegada a la superficie detectada
         else if (frame.createAnchor) prom = frame.createAnchor(new XRRigidTransform({ x: q[0], y: q[1], z: q[2] }, { x: qt.x, y: qt.y, z: qt.z, w: qt.w }), ref);
       } catch { prom = null; }
-      prom?.then((a) => { if (pm.p.length > i && AR.medidas.includes(pm)) anclas(pm)[i] = a; else soltar(a); }).catch(() => {});
+      prom?.then((a) => { if (!viva) return; if (pm.p.length > i && AR.medidas.includes(pm)) anclas(pm)[i] = a; else soltar(a); }).catch(() => {});
     }
     if (punto && !estable) { $('vivo').textContent = 'Ubicándose… ' + Math.min(99, Math.round(recorrido / 0.3 * 100)) + ' %'; $('vivoNota').textContent = 'Mové el celular de lado a lado (unos 30 cm), apuntando a lo que vas a medir'; lineaViva.visible = false; $('bPunto').disabled = true; }
     else if (punto) { $('bPunto').disabled = false; mostrarVivo(); if (fija) $('vivoNota').textContent += ' · 📌 misma superficie'; }
@@ -488,7 +489,9 @@ $('bAR').onclick = async () => {
   });
 
   sesion.addEventListener('end', () => {
-    renderer.setAnimationLoop(null); AR.medidas.forEach((m) => { (m.anc || []).forEach(soltar); if (m.anc) m.anc = []; }); fuente.cancel?.(); fuentePuntos?.cancel?.(); renderer.domElement.remove(); renderer.dispose();
+    viva = false; renderer.setAnimationLoop(null); AR.medidas.forEach((m) => { if (m.anc) m.anc = []; });
+    // Limpieza después de que el navegador cerró la cámara, en el próximo ciclo, y sin tocar objetos de la sesión terminada
+    setTimeout(() => { try { renderer.domElement.remove(); renderer.dispose(); } catch {} }, 0);
     $('capa').classList.remove('on'); $('etiquetas').innerHTML = ''; AR.sesion = null; tablaAR();
     $('arEstado').textContent = 'Medición terminada. Podés seguir midiendo: las medidas anteriores quedan en la lista.';
   });
