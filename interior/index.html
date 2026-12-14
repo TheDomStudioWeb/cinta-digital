@@ -42,6 +42,7 @@ a.volver{color:var(--ac);text-decoration:none;font-size:14px}
 #mira{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.5)}
 #mira::after{content:'';position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;background:#fff;border-radius:50%}
 #mira.sin{border-color:var(--bad)}
+#mira.est{border-color:var(--ac);border-style:dashed}
 .et{position:absolute;transform:translate(-50%,-50%);background:rgba(14,17,22,.85);color:#fff;border:1px solid var(--ac);border-radius:8px;padding:3px 7px;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 
 /* Foto */
@@ -107,6 +108,7 @@ a.volver{color:var(--ac);text-decoration:none;font-size:14px}
 
 <details class="card"><summary class="lbl" style="cursor:pointer">Precisión y consejos</summary>
 <div class="note">La cámara AR funciona en teléfonos Android compatibles con los servicios de realidad aumentada de Google y en Chrome. Mide bien muebles, paredes y ambientes: en distancias cortas el error suele ser de 1 a 2 cm, y en las largas puede crecer. Para trabajos finos (carpintería, aberturas a medida) confirmá con cinta. En iPhone usá <b>Foto con referencia</b>.<br><br>
+<b>Paredes lisas, techo, vidrio y sol directo</b> son lo más difícil: la cámara necesita detalles para reconocer la superficie. Apuntá primero a un borde, un enchufe, un cuadro o un trocito de cinta pegado; la mira se pone <b>blanca</b>. Si después pasás a la parte lisa, la app recuerda esa superficie y la mira queda <b>amarilla</b> (medida aproximada). En <b>rojo</b> no hay superficie: no marques ahí.<br><br>
 Con foto, la medida es correcta solo sobre el mismo plano que la referencia y con la foto tomada de frente; si la foto está inclinada, la medida se deforma.</div></details>
 
 <div id="capa"><div id="mira" class="sin"></div><div id="etiquetas"></div>
@@ -184,7 +186,8 @@ $('bAR').onclick = async () => {
   const escena = new THREE.Scene(), camara = new THREE.PerspectiveCamera();
   escena.add(new THREE.HemisphereLight(0xffffff, 0x444444, 2));
   // Retícula sobre la superficie detectada
-  const reticula = new THREE.Mesh(new THREE.RingGeometry(0.035, 0.045, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf5b301 }));
+  const matRet = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const reticula = new THREE.Mesh(new THREE.RingGeometry(0.035, 0.045, 32).rotateX(-Math.PI / 2), matRet);
   reticula.matrixAutoUpdate = false; reticula.visible = false; escena.add(reticula);
   const grupo = new THREE.Group(); escena.add(grupo);
   const matPunto = new THREE.MeshBasicMaterial({ color: 0xf5b301 }), geoPunto = new THREE.SphereGeometry(0.012, 16, 12);
@@ -208,7 +211,8 @@ $('bAR').onclick = async () => {
   try {
     await renderer.xr.setSession(sesion);
     const espacioVisor = await sesion.requestReferenceSpace('viewer');
-    fuente = await sesion.requestHitTestSource({ space: espacioVisor });
+    try { fuente = await sesion.requestHitTestSource({ space: espacioVisor, entityTypes: ['plane', 'point'] }); }
+    catch { fuente = await sesion.requestHitTestSource({ space: espacioVisor }); }
   } catch (e) {
     console.error(e);
     try { await sesion.end(); } catch {}
@@ -235,16 +239,47 @@ $('bAR').onclick = async () => {
     $('etiquetas').innerHTML = html.join('');
   }
 
+  // Plano recordado: cuando la mira se engancha en un detalle, se guarda esa superficie; si después pasa a una zona lisa
+  // (pared de un solo color, techo, brillo), se sigue midiendo sobre ella cruzando la línea de la cámara con ese plano.
+  let plano = null, sinDesde = 0, ultMatriz = null, estimado = false;
+  const mostrarVivo = () => {
+    const m = actual(), ult = m.cerrada ? null : m.p[m.p.length - 1];
+    if (ult) { $('vivo').textContent = cm(dist(ult, punto)); $('vivoNota').textContent = estimado ? 'aprox. · sobre la superficie recordada' : 'desde el último punto'; lineaViva.visible = true; lineaViva.geometry.setFromPoints([new THREE.Vector3(...ult), new THREE.Vector3(...punto)]); lineaViva.computeLineDistances(); }
+    else { $('vivo').textContent = estimado ? 'Aprox.' : 'Listo'; $('vivoNota').textContent = estimado ? 'Superficie recordada: podés marcar, mejor cerca de un detalle' : 'Apuntá al primer extremo y tocá + Punto'; lineaViva.visible = false; }
+  };
   renderer.setAnimationLoop((t, frame) => {
     if (!frame) return;
     const ref = renderer.xr.getReferenceSpace(), hits = frame.getHitTestResults(fuente);
+    estimado = false;
     if (hits.length) {
-      const pose = hits[0].getPose(ref); reticula.visible = true; reticula.matrix.fromArray(pose.transform.matrix);
-      const p = pose.transform.position; punto = [p.x, p.y, p.z]; $('mira').classList.remove('sin');
-      const m = actual(), ult = m.cerrada ? null : m.p[m.p.length - 1];
-      if (ult) { $('vivo').textContent = cm(dist(ult, punto)); $('vivoNota').textContent = 'desde el último punto'; lineaViva.visible = true; lineaViva.geometry.setFromPoints([new THREE.Vector3(...ult), new THREE.Vector3(...punto)]); lineaViva.computeLineDistances(); }
-      else { $('vivo').textContent = 'Listo'; $('vivoNota').textContent = 'Apuntá al primer extremo y tocá + Punto'; lineaViva.visible = false; }
-    } else { reticula.visible = false; punto = null; $('mira').classList.add('sin'); $('vivo').textContent = '—'; $('vivoNota').textContent = 'Mové el celular despacio para detectar superficies'; lineaViva.visible = false; }
+      const pose = hits[0].getPose(ref), M = pose.transform.matrix, p = pose.transform.position;
+      punto = [p.x, p.y, p.z]; ultMatriz = Array.from(M);
+      // Normal de la superficie = eje Y de la pose. Si no es confiable (punto suelto), pared vertical mirando a la cámara.
+      let n = [M[4], M[5], M[6]];
+      const vp = frame.getViewerPose(ref);
+      if (vp && Math.abs(n[1]) < 0.85) { const c = vp.transform.position, h = [c.x - p.x, 0, c.z - p.z], L = Math.hypot(h[0], h[2]); if (L > 0.01 && Math.abs(n[0] * h[0] / L + n[2] * h[2] / L) < 0.5) n = [h[0] / L, 0, h[2] / L]; }
+      plano = { p: punto.slice(), n };
+      reticula.visible = true; reticula.matrix.fromArray(M); matRet.color.set(0xffffff); sinDesde = 0;
+      $('mira').className = '';
+    } else {
+      punto = null; const vp = frame.getViewerPose(ref);
+      if (plano && vp) {
+        const M = vp.transform.matrix, o = [M[12], M[13], M[14]], d = [-M[8], -M[9], -M[10]], n = plano.n;
+        const den = n[0] * d[0] + n[1] * d[1] + n[2] * d[2];
+        if (Math.abs(den) > 0.15) {
+          const tt = (n[0] * (plano.p[0] - o[0]) + n[1] * (plano.p[1] - o[1]) + n[2] * (plano.p[2] - o[2])) / den;
+          if (tt > 0.15 && tt < 12) { punto = [o[0] + d[0] * tt, o[1] + d[1] * tt, o[2] + d[2] * tt]; estimado = true; }
+        }
+      }
+      if (estimado) { reticula.visible = true; if (ultMatriz) { reticula.matrix.fromArray(ultMatriz); reticula.matrix.setPosition(...punto); } matRet.color.set(0xf5b301); $('mira').className = 'est'; }
+      else { reticula.visible = false; $('mira').className = 'sin'; }
+      if (!sinDesde) sinDesde = t;
+    }
+    if (punto) mostrarVivo();
+    else {
+      $('vivo').textContent = '—'; lineaViva.visible = false;
+      $('vivoNota').textContent = t - sinDesde > 2500 ? 'Pared lisa o con mucho brillo: apuntá a un borde, un enchufe, un cuadro o un trocito de cinta pegado, y después volvé' : 'Mové el celular despacio para detectar superficies';
+    }
     renderer.render(escena, camara);
     const xrCam = renderer.xr.getCamera(); etiquetas(xrCam.cameras && xrCam.cameras[0] ? xrCam.cameras[0] : xrCam);
   });

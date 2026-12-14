@@ -44,6 +44,7 @@ Marcar 9 m con la cinta (3 tramos de 3 m), caminarlos normal y contar pasos. Lar
 - **Foto con referencia (cualquier teléfono, también iPhone):** elegir la referencia (tarjeta 8,56 cm, hoja A4 29,7 o 21 cm, u otra medida), sacar la foto bien de frente con la referencia apoyada sobre lo que se mide, marcar los dos extremos de la referencia y después, de a dos puntos, lo que se quiera medir. Para marcar: apoyar el dedo y arrastrar; la lupa muestra dónde cae el punto. Se puede copiar el resultado o guardar la foto con las medidas dibujadas.
 - **Preguntas frecuentes:**
   - *«No me deja usar la cámara AR»:* el teléfono o el navegador no la soporta (en iPhone no existe en el navegador). Usar Foto con referencia.
+  - *«En la pared lisa la mira queda roja»:* la cámara necesita detalles. Apuntar primero a un borde, un enchufe, un cuadro o un trocito de cinta pegado (mira **blanca**); al pasar a la parte lisa, la app recuerda esa superficie y la mira queda **amarilla** (medida aproximada). En **rojo** no hay superficie: no marcar ahí. También molestan el vidrio y el sol directo.
   - *«¿Qué tan precisa es?»:* en distancias cortas el error suele ser de 1 a 2 cm; en las largas crece. Para carpintería o aberturas a medida, confirmar con cinta.
   - *«La medida de la foto no da»:* la foto tiene que estar de frente y la referencia sobre el mismo plano que lo que se mide.
 - Desarrollado por The DOM Studio Web.
