@@ -172,9 +172,10 @@ $('bAR').onclick = async () => {
   try { THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'); }
   catch { $('arEstado').textContent = 'No se pudo cargar el motor 3D. Revisá la conexión.'; return; }
   let sesion;
-  try { sesion = await navigator.xr.requestSession('immersive-ar', { requiredFeatures: ['hit-test'], optionalFeatures: ['dom-overlay'], domOverlay: { root: $('capa') } }); }
+  try { sesion = await navigator.xr.requestSession('immersive-ar', { requiredFeatures: ['hit-test', 'local'], optionalFeatures: ['dom-overlay'], domOverlay: { root: $('capa') } }); }
   catch (e) { $('arEstado').textContent = 'No se pudo abrir la cámara AR: ' + (e.message || e); return; }
   AR.sesion = sesion; $('capa').classList.add('on');
+  sesion.addEventListener('end', () => $('capa').classList.remove('on'), { once: true });
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(devicePixelRatio); renderer.setSize(innerWidth, innerHeight); renderer.xr.enabled = true;
@@ -201,9 +202,20 @@ $('bAR').onclick = async () => {
     tablaAR();
   }
 
-  await renderer.xr.setSession(sesion);
-  const espacioVisor = await sesion.requestReferenceSpace('viewer');
-  const fuente = await sesion.requestHitTestSource({ space: espacioVisor });
+  // Espacio «local»: siempre disponible en AR (el motor por defecto pide «local-floor», que hay que solicitar aparte y en algunos teléfonos falla)
+  renderer.xr.setReferenceSpaceType('local');
+  let fuente;
+  try {
+    await renderer.xr.setSession(sesion);
+    const espacioVisor = await sesion.requestReferenceSpace('viewer');
+    fuente = await sesion.requestHitTestSource({ space: espacioVisor });
+  } catch (e) {
+    console.error(e);
+    try { await sesion.end(); } catch {}
+    renderer.domElement.remove(); renderer.dispose(); $('capa').classList.remove('on'); AR.sesion = null;
+    $('arEstado').textContent = 'No se pudo iniciar la medición: ' + (e && e.message || e) + '. Mandale una captura a The DOM.';
+    return;
+  }
   let punto = null; // posición actual de la mira sobre una superficie
   const v = new THREE.Vector3();
 
