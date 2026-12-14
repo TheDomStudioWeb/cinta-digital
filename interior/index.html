@@ -152,6 +152,7 @@ a.volver{color:var(--ac);text-decoration:none;font-size:14px}
 <details class="card"><summary class="lbl" style="cursor:pointer">Precisión y consejos</summary>
 <div class="note">La cámara AR funciona en teléfonos Android compatibles con los servicios de realidad aumentada de Google y en Chrome. Mide bien muebles, paredes y ambientes: en distancias cortas el error suele ser de 1 a 2 cm, y en las largas puede crecer. Para trabajos finos (carpintería, aberturas a medida) confirmá con cinta. En iPhone usá <b>Foto con referencia</b>.<br><br>
 <b>Paredes lisas, techo, vidrio y sol directo</b> son lo más difícil: la cámara necesita detalles para reconocer la superficie. Apuntá primero a un borde, un enchufe, un cuadro o un trocito de cinta pegado; la mira se pone <b>blanca</b>. Si después pasás a la parte lisa, la app recuerda esa superficie y la mira queda <b>amarilla</b> (medida aproximada). En <b>rojo</b> no hay superficie: no marques ahí.<br><br>
+<b>Superficies oscuras y brillantes</b> (mesas laqueadas, vidrio, piso encerado): la cámara confunde los reflejos de las luces con detalles que están «debajo» de la superficie, y las medidas pueden salir hasta un 15 % más grandes. Apoyá una hoja, una revista o un repasador sobre la superficie, evitá que se reflejen luces fuertes, o usá <b>📏 Corregir con una medida conocida</b>: medí también algo de tamaño conocido (una hoja A4 mide 29,7 × 21 cm, una tarjeta 8,56 cm, una baldosa) y la app ajusta todo lo demás.<br><br>
 Con foto, la medida es correcta solo sobre el mismo plano que la referencia y con la foto tomada de frente; si la foto está inclinada, la medida se deforma.</div></details>
 
 <div id="capa"><div id="mira" class="sin"></div><div id="etiquetas"></div>
@@ -245,7 +246,7 @@ function svgMedida(m, k) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ancho} ${alto}" width="${ancho}" height="${alto}" font-family="Inter,system-ui,sans-serif">
 <rect width="100%" height="100%" fill="#fff"/>
 <text x="24" y="38" font-size="22" font-weight="800" fill="#1f2a37">Medida ${k + 1}${cerr ? ' · figura cerrada' : ''}</text>
-<text x="24" y="62" font-size="14" fill="#5b6675">${cerr ? 'Perímetro ' + cm(largo(m)) + ' · Área ' + m2(area(m)) : 'Total ' + cm(largo(m))}</text>
+<text x="24" y="62" font-size="14" fill="#5b6675">${cerr ? 'Perímetro ' + cm(largo(m)) + ' · Área ' + m2(area(m)) : 'Total ' + cm(largo(m))}${m.factor ? ' · corregida con una medida conocida' : ''}</text>
 ${cerr ? `<polygon points="${pts}" fill="rgba(245,179,1,.12)" stroke="#1f2a37" stroke-width="4" stroke-linejoin="round"/>` : `<polyline points="${pts}" fill="none" stroke="#1f2a37" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`}
 ${Q.map((q) => `<circle cx="${X(q[0])}" cy="${Y(q[1])}" r="6" fill="#f5b301" stroke="#1f2a37" stroke-width="2"/>`).join('')}
 ${ang}${etq}
@@ -262,12 +263,28 @@ function tablaAR() {
     const lados = []; for (let i = 1; i < m.p.length; i++) lados.push(dist(m.p[i - 1], m.p[i])); if (m.cerrada && m.p.length > 2) lados.push(dist(m.p[m.p.length - 1], m.p[0]));
     return `<div class="dib">${AR.svgs[k].replace('<svg ', '<svg style="width:100%;height:auto;display:block" ')}</div>
       <div class="row"><button class="bS" data-svg="${k}">⬇ SVG</button><button class="bS" data-png="${k}">🖼️ Imagen</button></div>
+      <details class="corr"${m.factor ? ' open' : ''}><summary class="note" style="cursor:pointer;margin:6px 0">📏 Corregir con una medida conocida${m.factor ? ` · corregida ×${m.factor.toFixed(3).replace('.', ',')}` : ''}</summary>
+        <div class="row" style="align-items:center;gap:8px"><select data-lado="${k}" style="flex:1;padding:10px;border-radius:10px;background:#222a35;color:#fff;border:1px solid #3a4452">${lados.map((l, i) => `<option value="${i}">Lado ${i + 1} (${cm(l)})</option>`).join('')}</select>
+        <input data-real="${k}" type="number" inputmode="decimal" min="0.1" step="0.1" placeholder="mide de verdad (cm)" style="flex:1;padding:10px;border-radius:10px;background:#222a35;color:#fff;border:1px solid #3a4452;min-width:0"></div>
+        <label class="note" style="display:flex;gap:8px;align-items:center;justify-content:flex-start;text-align:left;margin:6px 0"><input type="checkbox" data-todas="${k}" checked> Aplicar a todas las medidas de esta sesión</label>
+        <div class="row"><button class="bS" data-corr="${k}">Corregir</button>${m.factor ? `<button class="bS" data-quitar="${k}">Quitar corrección</button>` : ''}</div>
+      </details>
       <table style="margin:8px 0 18px"><thead><tr><th>Medida ${k + 1}${m.cerrada ? ' · figura cerrada' : ''}${m.aprox ? ' · aprox.' : ''}</th><th>Largo</th></tr></thead><tbody>${lados.map((l, i) => `<tr><td>Lado ${i + 1}</td><td>${cm(l)}</td></tr>`).join('')}
       <tr><td><b>${m.cerrada ? 'Perímetro' : 'Total'}</b></td><td><b>${cm(largo(m))}</b></td></tr>${m.cerrada ? `<tr><td><b>Área</b></td><td><b>${m2(area(m))}</b></td></tr>` : ''}</tbody></table>`;
   }).join('');
 }
 $('tablaAR').onclick = (ev) => {
   const b = ev.target.closest('button'); if (!b) return;
+  const ms = AR.medidas.filter((m) => m.p.length > 1);
+  const escalar = (m, f) => { const o = m.p[0]; m.p = m.p.map((q) => [o[0] + (q[0] - o[0]) * f, o[1] + (q[1] - o[1]) * f, o[2] + (q[2] - o[2]) * f]); m.factor = (m.factor || 1) * f; if (Math.abs(m.factor - 1) < 1e-6) delete m.factor; };
+  if (b.dataset.corr) {
+    const k = +b.dataset.corr, m = ms[k], i = +$('tablaAR').querySelector(`[data-lado="${k}"]`).value;
+    const real = parseFloat(String($('tablaAR').querySelector(`[data-real="${k}"]`).value).replace(',', '.')) / 100;
+    const n = m.p.length, j = i + 1 < n ? i + 1 : 0, med = dist(m.p[i], m.p[j]);
+    if (!(real > 0) || !(med > 0)) return;
+    const f = real / med; (($('tablaAR').querySelector(`[data-todas="${k}"]`).checked) ? ms : [m]).forEach((x) => escalar(x, f)); tablaAR(); return;
+  }
+  if (b.dataset.quitar) { const m = ms[+b.dataset.quitar]; if (m.factor) escalar(m, 1 / m.factor); tablaAR(); return; }
   if (b.dataset.svg) bajar(`medida-${+b.dataset.svg + 1}.svg`, new Blob([AR.svgs[+b.dataset.svg]], { type: 'image/svg+xml' }));
   if (b.dataset.png) { const svg = AR.svgs[+b.dataset.png], im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.width * 2; c.height = im.height * 2; const g = c.getContext('2d'); g.scale(2, 2); g.drawImage(im, 0, 0); c.toBlob((bl) => bajar(`medida-${+b.dataset.png + 1}.png`, bl), 'image/png'); }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); }
 };
@@ -282,7 +299,7 @@ $('bJsonAR').onclick = () => bajar('cinta-interior.json', new Blob([JSON.stringi
 $('bBorAR').onclick = () => { AR.medidas = [{ p: [], cerrada: false }]; tablaAR(); };
 $('fAR').onchange = async (e) => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  try { const j = JSON.parse(await f.text()); if (!Array.isArray(j.medidas)) throw 0; AR.medidas = j.medidas.filter((m) => Array.isArray(m.p) && m.p.length > 1).map((m) => ({ p: m.p, cerrada: !!m.cerrada, aprox: !!m.aprox, plano: m.plano || null })); AR.medidas.push({ p: [], cerrada: false }); tablaAR(); $('resAR').scrollIntoView({ behavior: 'smooth' }); }
+  try { const j = JSON.parse(await f.text()); if (!Array.isArray(j.medidas)) throw 0; AR.medidas = j.medidas.filter((m) => Array.isArray(m.p) && m.p.length > 1).map((m) => ({ p: m.p, cerrada: !!m.cerrada, aprox: !!m.aprox, plano: m.plano || null, ...(m.factor ? { factor: m.factor } : {}) })); AR.medidas.push({ p: [], cerrada: false }); tablaAR(); $('resAR').scrollIntoView({ behavior: 'smooth' }); }
   catch { $('arEstado').textContent = 'Ese archivo no es una medición de Cinta Interior.'; }
 };
 
@@ -396,13 +413,17 @@ $('bAR').onclick = async () => {
     const tt = (n[0] * (pl.p[0] - o[0]) + n[1] * (pl.p[1] - o[1]) + n[2] * (pl.p[2] - o[2])) / den;
     return tt > 0.1 && tt < 12 ? [o[0] + d[0] * tt, o[1] + d[1] * tt, o[2] + d[2] * tt] : null;
   };
-  let establesDesde = 0, vioSuperficie = false;
+  let establesDesde = 0, vioSuperficie = false, recorrido = 0, ultCam = null;
   renderer.setAnimationLoop((t, frame) => {
     if (!frame) return;
     const ref = renderer.xr.getReferenceSpace(), vp = frame.getViewerPose(ref);
     // El celular tiene que estar bien ubicado (sin posición «emulada») y haber visto una superficie de verdad
-    if (!vp || vp.emulatedPosition) { establesDesde = 0; estable = false; }
-    else { if (!establesDesde) establesDesde = t; estable = vioSuperficie && t - establesDesde > 800; }
+    // y haberse movido unos 30 cm en total: con poco movimiento la cámara calcula mal la escala
+    if (!vp || vp.emulatedPosition) { establesDesde = 0; estable = false; ultCam = null; }
+    else {
+      const c = vp.transform.position; if (ultCam) { const dm = Math.hypot(c.x - ultCam[0], c.y - ultCam[1], c.z - ultCam[2]); if (dm < 0.2) recorrido += dm; } ultCam = [c.x, c.y, c.z];
+      if (!establesDesde) establesDesde = t; estable = vioSuperficie && t - establesDesde > 800 && recorrido > 0.3;
+    }
     const hits = frame.getHitTestResults(fuente), hitsP = fuentePuntos ? frame.getHitTestResults(fuentePuntos) : [];
     estimado = false; punto = null; superficie = null;
     const m = actual(), fija = AR.fijar && !m.cerrada && m.p.length && m.plano;
@@ -428,7 +449,7 @@ $('bAR').onclick = async () => {
       else { reticula.visible = false; $('mira').className = 'sin'; }
       if (!sinDesde) sinDesde = t;
     }
-    if (punto && !estable) { $('vivo').textContent = 'Ubicándose…'; $('vivoNota').textContent = 'Mové el celular de lado a lado unos segundos, apuntando a lo que vas a medir'; lineaViva.visible = false; $('bPunto').disabled = true; }
+    if (punto && !estable) { $('vivo').textContent = 'Ubicándose… ' + Math.min(99, Math.round(recorrido / 0.3 * 100)) + ' %'; $('vivoNota').textContent = 'Mové el celular de lado a lado (unos 30 cm), apuntando a lo que vas a medir'; lineaViva.visible = false; $('bPunto').disabled = true; }
     else if (punto) { $('bPunto').disabled = false; mostrarVivo(); if (fija) $('vivoNota').textContent += ' · 📌 misma superficie'; }
     else $('bPunto').disabled = true;
     if (!punto) {
