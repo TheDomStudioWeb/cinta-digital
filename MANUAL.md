@@ -37,3 +37,13 @@ Marcar 9 m con la cinta (3 tramos de 3 m), caminarlos normal y contar pasos. Lar
 - GPS: 3 a 10 m por punto; sirve para lados de 30 a 100 m. Comparar con los pasos da control.
 - Altura por GPS: ±5 a 15 m. Es orientativa; para los pilares confirmar con manguera de nivel.
 - Mantiene la pantalla encendida mientras mide (si el navegador lo permite).
+
+## Cinta Interior (medir con la cámara)
+- **Qué es:** la parte de Cinta Digital para medir adentro: muebles, paredes, ventanas, techos y ambientes. Se abre con el botón verde «📐 Cinta Interior» o en la dirección …/cinta-digital/interior/.
+- **Cámara AR (Android con Chrome):** tocar «Empezar a medir», mover el celular despacio hasta que la mira se ponga blanca, apuntar al primer extremo y tocar «+ Punto». La medida desde el último punto se ve en vivo. Cada punto nuevo suma un lado; «Cerrar figura» une el último con el primero y calcula perímetro y área; «Nueva» empieza otra medida; «Deshacer» borra el último punto. Al terminar quedan todas en una tabla para copiar o guardar.
+- **Foto con referencia (cualquier teléfono, también iPhone):** elegir la referencia (tarjeta 8,56 cm, hoja A4 29,7 o 21 cm, u otra medida), sacar la foto bien de frente con la referencia apoyada sobre lo que se mide, marcar los dos extremos de la referencia y después, de a dos puntos, lo que se quiera medir. Para marcar: apoyar el dedo y arrastrar; la lupa muestra dónde cae el punto. Se puede copiar el resultado o guardar la foto con las medidas dibujadas.
+- **Preguntas frecuentes:**
+  - *«No me deja usar la cámara AR»:* el teléfono o el navegador no la soporta (en iPhone no existe en el navegador). Usar Foto con referencia.
+  - *«¿Qué tan precisa es?»:* en distancias cortas el error suele ser de 1 a 2 cm; en las largas crece. Para carpintería o aberturas a medida, confirmar con cinta.
+  - *«La medida de la foto no da»:* la foto tiene que estar de frente y la referencia sobre el mismo plano que lo que se mide.
+- Desarrollado por The DOM Studio Web.

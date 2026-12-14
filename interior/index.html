@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e1116">
+<title>Cinta Interior · Cinta Digital</title>
+<style>
+:root{--bg:#0e1116;--card:#171c24;--line:#262e3a;--tx:#e8edf3;--mut:#8a96a8;--ac:#f5b301;--ok:#3ecf8e;--bad:#ff5d5d}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0 auto;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx);padding:14px;max-width:560px}
+h1{font-size:21px;margin:4px 0 2px;letter-spacing:.5px}h1 span{color:var(--ac)}
+.sub{color:var(--mut);font-size:12px;margin-bottom:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
+.lbl{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.8px}
+.big{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
+.note{font-size:12px;color:var(--mut);margin-top:4px;line-height:1.45}
+button{font:inherit;border:0;border-radius:12px;padding:14px 10px;font-weight:700;font-size:16px;cursor:pointer;min-height:48px}
+button:disabled{opacity:.45}
+.bP{background:var(--ac);color:#111}.bS{background:#2a3340;color:var(--tx)}.bD{background:transparent;color:var(--bad);border:1px solid #4a2a2a}.bG{background:var(--ok);color:#06210f}
+.row{display:flex;gap:8px;margin:10px 0}.row>*{flex:1}
+.tabs{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px}
+.tabs button{flex:1;background:transparent;color:var(--mut);padding:10px;min-height:44px}
+.tabs button[aria-selected=true]{background:#2a3340;color:var(--tx)}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right}
+th{color:var(--mut);font-weight:500;font-size:11px}td:first-child,th:first-child{text-align:left}
+select,input{background:#0e1116;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit;font-size:16px}
+label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0;font-size:14px}
+footer{margin:20px 0 8px;text-align:center;font-size:11px;color:var(--mut)}footer a{color:var(--ac);text-decoration:none}
+a.volver{color:var(--ac);text-decoration:none;font-size:14px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* AR: capa sobre la cámara */
+#capa{display:none;position:fixed;inset:0;font-family:system-ui,sans-serif;color:#fff;pointer-events:none}
+#capa.on{display:block}
+#capa .arriba{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+#capa .pill{background:rgba(14,17,22,.82);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.35;pointer-events:auto}
+#vivo{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--ac)}
+#capa .abajo{position:absolute;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px;pointer-events:auto}
+#capa .abajo button{min-height:56px;font-size:15px}
+#capa .fila2{position:absolute;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;pointer-events:auto}
+#capa .fila2 button{flex:1;min-height:48px;font-size:14px;background:rgba(42,51,64,.92);color:#fff}
+#mira{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.5)}
+#mira::after{content:'';position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;background:#fff;border-radius:50%}
+#mira.sin{border-color:var(--bad)}
+.et{position:absolute;transform:translate(-50%,-50%);background:rgba(14,17,22,.85);color:#fff;border:1px solid var(--ac);border-radius:8px;padding:3px 7px;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* Foto */
+#lienzoFoto{position:relative;touch-action:none;border-radius:12px;overflow:hidden;background:#000;display:none}
+#lienzoFoto canvas{display:block;width:100%;height:auto}
+#lupa{position:absolute;width:120px;height:120px;border-radius:50%;border:3px solid var(--ac);overflow:hidden;pointer-events:none;display:none;box-shadow:0 4px 16px rgba(0,0,0,.6)}
+#lupa canvas{width:120px;height:120px}
+.modo{display:flex;gap:6px}.modo button{flex:1;min-height:44px;padding:8px;font-size:14px}
+.modo button[aria-pressed=true]{outline:2px solid var(--ac)}
+</style></head><body>
+<a class="volver" href="../">← Cinta Digital</a>
+<h1>Cinta <span>Interior</span></h1>
+<div class="sub">Medí muebles, paredes, ventanas y ambientes con la cámara del celular.</div>
+
+<div class="tabs" role="tablist">
+  <button role="tab" id="tAR" aria-selected="true">📷 Cámara AR</button>
+  <button role="tab" id="tFoto" aria-selected="false">🖼️ Foto con referencia</button>
+</div>
+
+<!-- ───────── Cámara AR ───────── -->
+<section id="pAR">
+  <div class="card">
+    <div class="lbl">Cómo se usa</div>
+    <div class="note">1. Tocá <b>Empezar</b> y mové el celular despacio apuntando al piso o a la pared, hasta que la mira se ponga blanca.<br>
+    2. Apuntá al primer extremo y tocá <b>+ Punto</b>. Apuntá al siguiente: la medida se ve en vivo.<br>
+    3. Seguí sumando puntos para encadenar lados. <b>Cerrar</b> une el último con el primero y calcula el área. <b>Nueva</b> empieza otra medida.</div>
+  </div>
+  <div class="row"><button class="bP" id="bAR">▶ Empezar a medir</button></div>
+  <div class="note" id="arEstado">Revisando si este teléfono puede medir con la cámara…</div>
+  <div class="card" id="resAR" hidden>
+    <div class="lbl">Mediciones</div>
+    <div id="tablaAR"></div>
+    <div class="row"><button class="bS" id="bCopAR">📋 Copiar</button><button class="bS" id="bJsonAR">💾 Guardar</button><button class="bD" id="bBorAR">Borrar</button></div>
+  </div>
+</section>
+
+<!-- ───────── Foto con referencia ───────── -->
+<section id="pFoto" hidden>
+  <div class="card">
+    <div class="lbl">Cómo se usa</div>
+    <div class="note">1. Poné un objeto de medida conocida <b>apoyado sobre lo que vas a medir</b> (una tarjeta de crédito o una hoja A4) y sacá la foto <b>bien de frente</b>.<br>
+    2. Marcá los dos extremos del lado largo de la referencia.<br>
+    3. Después marcá de a dos puntos todo lo que quieras medir. Para marcar, apoyá el dedo y arrastrá: la lupa muestra dónde cae el punto.</div>
+  </div>
+  <label>Referencia
+    <select id="ref">
+      <option value="8.56">Tarjeta (lado largo 8,56 cm)</option>
+      <option value="29.7">Hoja A4 (lado largo 29,7 cm)</option>
+      <option value="21">Hoja A4 (lado corto 21 cm)</option>
+      <option value="0">Otra medida…</option>
+    </select></label>
+  <label id="lOtra" hidden>Medida de la referencia (cm) <input id="refOtra" type="number" inputmode="decimal" min="0.1" step="0.1" value="10" style="width:110px"></label>
+  <div class="row"><label class="bP" style="justify-content:center;border-radius:12px;padding:14px;font-weight:700;margin:0;color:#111;cursor:pointer">📸 Sacar o elegir foto<input id="fFoto" type="file" accept="image/*" capture="environment" hidden></label></div>
+  <div id="lienzoFoto"><canvas id="cv"></canvas><div id="lupa"><canvas id="cvL" width="240" height="240"></canvas></div></div>
+  <div class="modo" id="modos" hidden>
+    <button class="bS" data-m="ref" aria-pressed="true">1 · Referencia</button><button class="bS" data-m="med" aria-pressed="false">2 · Medir</button>
+  </div>
+  <div class="note" id="fEstado"></div>
+  <div class="row" id="fAcc" hidden><button class="bS" id="bDesF">↶ Deshacer</button><button class="bD" id="bBorF">Borrar marcas</button></div>
+  <div class="card" id="resF" hidden><div class="lbl">Medidas sobre la foto</div><div id="tablaF"></div>
+    <div class="row"><button class="bS" id="bCopF">📋 Copiar</button><button class="bS" id="bImgF">🖼️ Guardar imagen</button></div></div>
+</section>
+
+<details class="card"><summary class="lbl" style="cursor:pointer">Precisión y consejos</summary>
+<div class="note">La cámara AR funciona en teléfonos Android compatibles con los servicios de realidad aumentada de Google y en Chrome. Mide bien muebles, paredes y ambientes: en distancias cortas el error suele ser de 1 a 2 cm, y en las largas puede crecer. Para trabajos finos (carpintería, aberturas a medida) confirmá con cinta. En iPhone usá <b>Foto con referencia</b>.<br><br>
+Con foto, la medida es correcta solo sobre el mismo plano que la referencia y con la foto tomada de frente; si la foto está inclinada, la medida se deforma.</div></details>
+
+<div id="capa"><div id="mira" class="sin"></div><div id="etiquetas"></div>
+  <div class="arriba"><div class="pill"><div id="vivo">—</div><div id="vivoNota">Mové el celular para detectar superficies</div></div><button class="pill bS" id="bSalir" style="min-height:44px">✕ Terminar</button></div>
+  <div class="fila2"><button id="bNueva">Nueva</button><button id="bCerrar">Cerrar figura</button></div>
+  <div class="abajo"><button class="bS" id="bDesAR">↶ Deshacer</button><button class="bP" id="bPunto">+ Punto</button><button class="bS" id="bTotal" disabled>Σ —</button></div>
+</div>
+
+<footer>Cinta Digital · Desarrollado por <a href="https://thedomstudioweb.github.io/">The DOM Studio Web</a></footer>
+
+<script type="module">
+// ── Utilidades ──
+const $ = (id) => document.getElementById(id);
+const cm = (m) => { const v = m * 100; return v >= 100 ? (v / 100).toFixed(2).replace('.', ',') + ' m' : v.toFixed(1).replace('.', ',') + ' cm'; };
+const m2 = (a) => a.toFixed(2).replace('.', ',') + ' m²';
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function bajar(nombre, blob) { const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = nombre; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
+async function copiar(t, el) { try { await navigator.clipboard.writeText(t); el.textContent = '✓ Copiado'; } catch { el.textContent = 'No se pudo copiar'; } setTimeout(() => el.textContent = '📋 Copiar', 2000); }
+
+// Pestañas
+function pestaña(ar) { $('tAR').setAttribute('aria-selected', ar); $('tFoto').setAttribute('aria-selected', !ar); $('pAR').hidden = !ar; $('pFoto').hidden = ar; }
+$('tAR').onclick = () => pestaña(true); $('tFoto').onclick = () => pestaña(false);
+
+// ════════ CÁMARA AR (WebXR) ════════
+// Medidas: lista de cadenas de puntos (en metros, espacio del mundo AR)
+const AR = { medidas: [{ p: [], cerrada: false }], sesion: null };
+const actual = () => AR.medidas[AR.medidas.length - 1];
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+function largo(m) { let t = 0; for (let i = 1; i < m.p.length; i++) t += dist(m.p[i - 1], m.p[i]); if (m.cerrada && m.p.length > 2) t += dist(m.p[m.p.length - 1], m.p[0]); return t; }
+function area(m) { // área de un polígono en 3D (aunque no esté en un plano horizontal)
+  if (!m.cerrada || m.p.length < 3) return 0; let x = 0, y = 0, z = 0; const P = m.p;
+  for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; x += a[1] * b[2] - a[2] * b[1]; y += a[2] * b[0] - a[0] * b[2]; z += a[0] * b[1] - a[1] * b[0]; }
+  return Math.hypot(x, y, z) / 2;
+}
+function tablaAR() {
+  const ms = AR.medidas.filter((m) => m.p.length > 1);
+  $('resAR').hidden = !ms.length;
+  $('tablaAR').innerHTML = ms.map((m, k) => {
+    const lados = []; for (let i = 1; i < m.p.length; i++) lados.push(dist(m.p[i - 1], m.p[i])); if (m.cerrada && m.p.length > 2) lados.push(dist(m.p[m.p.length - 1], m.p[0]));
+    return `<table style="margin:8px 0"><thead><tr><th>Medida ${k + 1}${m.cerrada ? ' · figura cerrada' : ''}</th><th>Largo</th></tr></thead><tbody>${lados.map((l, i) => `<tr><td>Lado ${i + 1}</td><td>${cm(l)}</td></tr>`).join('')}
+      <tr><td><b>${m.cerrada ? 'Perímetro' : 'Total'}</b></td><td><b>${cm(largo(m))}</b></td></tr>${m.cerrada ? `<tr><td><b>Área</b></td><td><b>${m2(area(m))}</b></td></tr>` : ''}</tbody></table>`;
+  }).join('');
+}
+function textoAR() {
+  return AR.medidas.filter((m) => m.p.length > 1).map((m, k) => {
+    const l = []; for (let i = 1; i < m.p.length; i++) l.push(cm(dist(m.p[i - 1], m.p[i]))); if (m.cerrada && m.p.length > 2) l.push(cm(dist(m.p[m.p.length - 1], m.p[0])));
+    return `Medida ${k + 1}: ${l.join(' + ')} = ${cm(largo(m))}${m.cerrada ? ' · área ' + m2(area(m)) : ''}`;
+  }).join('\n') + '\n— Cinta Interior · The DOM Studio Web';
+}
+$('bCopAR').onclick = (e) => copiar(textoAR(), e.target);
+$('bJsonAR').onclick = () => bajar('cinta-interior.json', new Blob([JSON.stringify({ app: 'cinta-interior', version: 1, fecha: new Date().toISOString(), unidad: 'm', medidas: AR.medidas.filter((m) => m.p.length > 1) }, null, 1)], { type: 'application/json' }));
+$('bBorAR').onclick = () => { AR.medidas = [{ p: [], cerrada: false }]; tablaAR(); };
+
+let soporta = false;
+(async () => {
+  try { soporta = !!(navigator.xr && await navigator.xr.isSessionSupported('immersive-ar')); } catch { soporta = false; }
+  if (soporta) $('arEstado').textContent = 'Listo: este teléfono puede medir con la cámara.';
+  else { $('arEstado').innerHTML = 'Este teléfono o navegador no tiene medición con cámara AR (en iPhone no está disponible en el navegador). Usá <b>Foto con referencia</b>.'; $('bAR').disabled = true; }
+})();
+
+$('bAR').onclick = async () => {
+  let THREE;
+  try { THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'); }
+  catch { $('arEstado').textContent = 'No se pudo cargar el motor 3D. Revisá la conexión.'; return; }
+  let sesion;
+  try { sesion = await navigator.xr.requestSession('immersive-ar', { requiredFeatures: ['hit-test'], optionalFeatures: ['dom-overlay'], domOverlay: { root: $('capa') } }); }
+  catch (e) { $('arEstado').textContent = 'No se pudo abrir la cámara AR: ' + (e.message || e); return; }
+  AR.sesion = sesion; $('capa').classList.add('on');
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(devicePixelRatio); renderer.setSize(innerWidth, innerHeight); renderer.xr.enabled = true;
+  renderer.domElement.style.cssText = 'position:fixed;inset:0;z-index:-1';
+  document.body.appendChild(renderer.domElement);
+  const escena = new THREE.Scene(), camara = new THREE.PerspectiveCamera();
+  escena.add(new THREE.HemisphereLight(0xffffff, 0x444444, 2));
+  // Retícula sobre la superficie detectada
+  const reticula = new THREE.Mesh(new THREE.RingGeometry(0.035, 0.045, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf5b301 }));
+  reticula.matrixAutoUpdate = false; reticula.visible = false; escena.add(reticula);
+  const grupo = new THREE.Group(); escena.add(grupo);
+  const matPunto = new THREE.MeshBasicMaterial({ color: 0xf5b301 }), geoPunto = new THREE.SphereGeometry(0.012, 16, 12);
+  const matLinea = new THREE.LineBasicMaterial({ color: 0xffffff });
+  const lineaViva = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineDashedMaterial({ color: 0xf5b301, dashSize: 0.02, gapSize: 0.015 }));
+  lineaViva.visible = false; escena.add(lineaViva);
+
+  function redibujar() {
+    grupo.clear();
+    AR.medidas.forEach((m) => {
+      m.p.forEach((q) => { const s = new THREE.Mesh(geoPunto, matPunto); s.position.set(...q); grupo.add(s); });
+      if (m.p.length > 1) { const pts = m.p.map((q) => new THREE.Vector3(...q)); if (m.cerrada) pts.push(pts[0]); grupo.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), matLinea)); }
+    });
+    const m = actual(); $('bTotal').disabled = m.p.length < 2; $('bTotal').textContent = m.p.length > 1 ? 'Σ ' + cm(largo(m)) : 'Σ —';
+    tablaAR();
+  }
+
+  await renderer.xr.setSession(sesion);
+  const espacioVisor = await sesion.requestReferenceSpace('viewer');
+  const fuente = await sesion.requestHitTestSource({ space: espacioVisor });
+  let punto = null; // posición actual de la mira sobre una superficie
+  const v = new THREE.Vector3();
+
+  $('bPunto').onclick = () => { if (!punto) return; const m = actual(); if (m.cerrada) AR.medidas.push({ p: [], cerrada: false }); actual().p.push(punto.slice()); try { navigator.vibrate?.(15); } catch {} redibujar(); };
+  $('bDesAR').onclick = () => { const m = actual(); if (m.cerrada) m.cerrada = false; else if (m.p.length) m.p.pop(); else if (AR.medidas.length > 1) AR.medidas.pop(); redibujar(); };
+  $('bNueva').onclick = () => { if (actual().p.length) AR.medidas.push({ p: [], cerrada: false }); redibujar(); };
+  $('bCerrar').onclick = () => { const m = actual(); if (m.p.length > 2) { m.cerrada = true; redibujar(); } };
+  $('bSalir').onclick = () => sesion.end();
+
+  // Etiquetas de cada lado, proyectadas sobre la pantalla
+  function etiquetas(cam) {
+    const html = [];
+    AR.medidas.forEach((m) => {
+      const n = m.p.length, lados = []; for (let i = 1; i < n; i++) lados.push([m.p[i - 1], m.p[i]]); if (m.cerrada && n > 2) lados.push([m.p[n - 1], m.p[0]]);
+      lados.forEach(([a, b]) => { v.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2).project(cam); if (v.z < 1) html.push(`<div class="et" style="left:${(v.x + 1) / 2 * 100}%;top:${(1 - v.y) / 2 * 100}%">${cm(dist(a, b))}</div>`); });
+    });
+    $('etiquetas').innerHTML = html.join('');
+  }
+
+  renderer.setAnimationLoop((t, frame) => {
+    if (!frame) return;
+    const ref = renderer.xr.getReferenceSpace(), hits = frame.getHitTestResults(fuente);
+    if (hits.length) {
+      const pose = hits[0].getPose(ref); reticula.visible = true; reticula.matrix.fromArray(pose.transform.matrix);
+      const p = pose.transform.position; punto = [p.x, p.y, p.z]; $('mira').classList.remove('sin');
+      const m = actual(), ult = m.cerrada ? null : m.p[m.p.length - 1];
+      if (ult) { $('vivo').textContent = cm(dist(ult, punto)); $('vivoNota').textContent = 'desde el último punto'; lineaViva.visible = true; lineaViva.geometry.setFromPoints([new THREE.Vector3(...ult), new THREE.Vector3(...punto)]); lineaViva.computeLineDistances(); }
+      else { $('vivo').textContent = 'Listo'; $('vivoNota').textContent = 'Apuntá al primer extremo y tocá + Punto'; lineaViva.visible = false; }
+    } else { reticula.visible = false; punto = null; $('mira').classList.add('sin'); $('vivo').textContent = '—'; $('vivoNota').textContent = 'Mové el celular despacio para detectar superficies'; lineaViva.visible = false; }
+    renderer.render(escena, camara);
+    const xrCam = renderer.xr.getCamera(); etiquetas(xrCam.cameras && xrCam.cameras[0] ? xrCam.cameras[0] : xrCam);
+  });
+
+  sesion.addEventListener('end', () => {
+    renderer.setAnimationLoop(null); fuente.cancel?.(); renderer.domElement.remove(); renderer.dispose();
+    $('capa').classList.remove('on'); $('etiquetas').innerHTML = ''; AR.sesion = null; tablaAR();
+    $('arEstado').textContent = 'Medición terminada. Podés seguir midiendo: las medidas anteriores quedan en la lista.';
+  });
+  redibujar();
+};
+
+// ════════ FOTO CON REFERENCIA ════════
+const F = { img: null, refPts: [], segs: [], pend: null, modo: 'ref', escala: 0 }; // escala = cm por píxel de la imagen
+const cv = $('cv'), cx = cv.getContext('2d'), cvL = $('cvL'), lx = cvL.getContext('2d');
+$('ref').onchange = () => { $('lOtra').hidden = $('ref').value !== '0'; calcEscala(); pintar(); };
+$('refOtra').oninput = () => { calcEscala(); pintar(); };
+const refCm = () => +$('ref').value || Math.max(0.1, +$('refOtra').value || 0);
+const d2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+function calcEscala() { F.escala = F.refPts.length === 2 ? refCm() / d2(F.refPts[0], F.refPts[1]) : 0; }
+function modo(m) { F.modo = m; document.querySelectorAll('#modos button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.m === m)); estadoF(); }
+document.querySelectorAll('#modos button').forEach((b) => b.onclick = () => modo(b.dataset.m));
+function estadoF() {
+  $('fEstado').textContent = !F.img ? '' : F.modo === 'ref' ? (F.refPts.length < 2 ? `Marcá el extremo ${F.refPts.length + 1} de 2 de la referencia.` : 'Referencia lista. Pasá a «2 · Medir».') : (!F.escala ? 'Primero marcá la referencia.' : F.pend ? 'Marcá el segundo extremo.' : 'Marcá el primer extremo de lo que quieras medir.');
+}
+$('fFoto').onchange = (e) => {
+  const f = e.target.files[0]; if (!f) return; const u = URL.createObjectURL(f), im = new Image();
+  im.onload = () => { F.img = im; F.refPts = []; F.segs = []; F.pend = null; F.escala = 0;
+    const k = Math.min(1, 2000 / Math.max(im.naturalWidth, im.naturalHeight)); cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k);
+    $('lienzoFoto').style.display = 'block'; $('modos').hidden = false; $('fAcc').hidden = false; modo('ref'); pintar(); };
+  im.src = u; e.target.value = '';
+};
+function marca(p, color) { const r = Math.max(5, cv.width / 220); cx.fillStyle = color; cx.strokeStyle = '#000'; cx.lineWidth = r / 3; cx.beginPath(); cx.arc(p[0], p[1], r, 0, 7); cx.fill(); cx.stroke(); }
+function linea(a, b, color, texto) {
+  const w = Math.max(2, cv.width / 400); cx.strokeStyle = '#000'; cx.lineWidth = w * 2.4; cx.beginPath(); cx.moveTo(...a); cx.lineTo(...b); cx.stroke();
+  cx.strokeStyle = color; cx.lineWidth = w; cx.beginPath(); cx.moveTo(...a); cx.lineTo(...b); cx.stroke();
+  if (texto) { const fs = Math.max(14, cv.width / 38); cx.font = `700 ${fs}px system-ui,sans-serif`; const tw = cx.measureText(texto).width, mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+    cx.fillStyle = 'rgba(14,17,22,.85)'; cx.fillRect(mx - tw / 2 - fs * .4, my - fs * .75, tw + fs * .8, fs * 1.5); cx.fillStyle = color; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(texto, mx, my); }
+}
+function pintar() {
+  if (!F.img) return; cx.drawImage(F.img, 0, 0, cv.width, cv.height);
+  if (F.refPts.length) { if (F.refPts.length === 2) linea(F.refPts[0], F.refPts[1], '#3ecf8e', 'Ref. ' + String(refCm()).replace('.', ',') + ' cm'); F.refPts.forEach((p) => marca(p, '#3ecf8e')); }
+  F.segs.forEach(([a, b]) => { linea(a, b, '#f5b301', F.escala ? cm(d2(a, b) * F.escala / 100) : ''); marca(a, '#f5b301'); marca(b, '#f5b301'); });
+  if (F.pend) marca(F.pend, '#f5b301');
+  const filas = F.segs.map(([a, b], i) => `<tr><td>Medida ${i + 1}</td><td>${F.escala ? cm(d2(a, b) * F.escala / 100) : '—'}</td></tr>`).join('');
+  $('resF').hidden = !F.segs.length; $('tablaF').innerHTML = `<table><tbody>${filas}</tbody></table>`; estadoF();
+}
+// Marcar con lupa: apoyar, arrastrar y soltar
+const aImg = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * cv.width, (e.clientY - r.top) / r.height * cv.height]; };
+let tocando = null;
+function lupa(e, p) {
+  const r = cv.getBoundingClientRect(), L = $('lupa'), s = cv.width / r.width;
+  L.style.display = 'block'; L.style.left = (e.clientX - r.left - 60) + 'px'; L.style.top = (e.clientY - r.top - 150) + 'px';
+  lx.clearRect(0, 0, 240, 240); const z = 3, lado = 240 / z * s / s; // 3× de la vista
+  lx.drawImage(cv, p[0] - 40 * s, p[1] - 40 * s, 80 * s, 80 * s, 0, 0, 240, 240);
+  lx.strokeStyle = '#f5b301'; lx.lineWidth = 2; lx.beginPath(); lx.moveTo(120, 100); lx.lineTo(120, 140); lx.moveTo(100, 120); lx.lineTo(140, 120); lx.stroke();
+}
+cv.addEventListener('pointerdown', (e) => { if (!F.img) return; e.preventDefault(); cv.setPointerCapture(e.pointerId); tocando = aImg(e); lupa(e, tocando); });
+cv.addEventListener('pointermove', (e) => { if (!tocando) return; tocando = aImg(e); lupa(e, tocando); });
+cv.addEventListener('pointerup', (e) => {
+  if (!tocando) return; const p = tocando; tocando = null; $('lupa').style.display = 'none';
+  if (F.modo === 'ref') { if (F.refPts.length >= 2) F.refPts = []; F.refPts.push(p); calcEscala(); if (F.refPts.length === 2) setTimeout(() => modo('med'), 300); }
+  else if (F.escala) { if (F.pend) { F.segs.push([F.pend, p]); F.pend = null; } else F.pend = p; }
+  pintar();
+});
+cv.addEventListener('pointercancel', () => { tocando = null; $('lupa').style.display = 'none'; });
+$('bDesF').onclick = () => { if (F.modo === 'med' && F.pend) F.pend = null; else if (F.modo === 'med' && F.segs.length) F.segs.pop(); else F.refPts.pop(); calcEscala(); pintar(); };
+$('bBorF').onclick = () => { F.refPts = []; F.segs = []; F.pend = null; F.escala = 0; modo('ref'); pintar(); };
+$('bCopF').onclick = (e) => copiar(F.segs.map(([a, b], i) => `Medida ${i + 1}: ${cm(d2(a, b) * F.escala / 100)}`).join('\n') + `\n(Referencia: ${String(refCm()).replace('.', ',')} cm)\n— Cinta Interior · The DOM Studio Web`, e.target);
+$('bImgF').onclick = () => cv.toBlob((b) => bajar('cinta-interior.jpg', b), 'image/jpeg', 0.9);
+</script>
+</body></html>
