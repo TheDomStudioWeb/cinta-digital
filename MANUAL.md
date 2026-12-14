@@ -48,3 +48,22 @@ Marcar 9 m con la cinta (3 tramos de 3 m), caminarlos normal y contar pasos. Lar
   - *«¿Qué tan precisa es?»:* en distancias cortas el error suele ser de 1 a 2 cm; en las largas crece. Para carpintería o aberturas a medida, confirmar con cinta.
   - *«La medida de la foto no da»:* la foto tiene que estar de frente y la referencia sobre el mismo plano que lo que se mide.
 - Desarrollado por The DOM Studio Web.
+
+## Cinta Interior · Plano (dibujar el plano caminando)
+- **Qué es:** la pestaña «🗺️ Plano» de Cinta Interior. Dibuja el plano de un ambiente siguiendo sus paredes con la cámara, también si son **curvas**. Al terminar da la superficie, el perímetro, el largo de cada pared recta y el **radio y el largo de cada curva**.
+- **Cómo se usa (Android con Chrome):**
+  1. Tocar «▶ Empezar a recorrer» y mover el celular apuntando al piso hasta que la mira se ponga blanca.
+  2. Apuntar la mira a la **base de la pared** (donde se junta con el piso) y tocar «● Empezar a trazar».
+  3. Caminar despacio siguiendo la pared con la mira. Arriba a la derecha se va dibujando el plano visto desde arriba, con una flecha que muestra dónde estás y hacia dónde mirás.
+  4. Para esquivar un mueble: «⏸ Pausar», acomodarse y «● Seguir trazando» desde donde quedó.
+  5. Puertas y ventanas: apuntar a un lado, tocar «🚪 Puerta» (o «🪟 Ventana»), apuntar al otro lado y tocar de nuevo.
+  6. Al volver al punto de partida: «⟲ Cerrar plano» y después «✕ Terminar».
+- **El resultado:** el plano limpio (rectas y arcos verdaderos) con el recorrido real punteado debajo, las medidas de cada pared y curva, perímetro y superficie. Se puede bajar como **SVG** (para editar o imprimir), como **imagen**, **guardar** el recorrido para abrirlo después con «📂 Abrir guardado», o **copiar las medidas**.
+- **Ver un ejemplo:** muestra un ambiente simulado de 5 × 4 m con una pared curva de radio 3 m, para ver cómo queda el resultado sin recorrer nada (sirve también desde una computadora o un iPhone).
+- **Cómo calcula:** detecta las esquinas (giro de más de 15°); entre esquina y esquina prueba una recta y un arco, y si no ajustan dentro de 1,5 cm parte el tramo y vuelve a probar. Las rectas se cortan entre sí para que el largo llegue justo a la esquina, y donde una recta empalma tangente con una curva calcula el punto exacto de tangencia. Al cerrar, la diferencia entre el final y el comienzo se reparte en todo el recorrido, como al cerrar una poligonal.
+- **Preguntas frecuentes:**
+  - *«Dice que se perdió la ubicación»:* la cámara se tapó o el movimiento fue brusco. Volver despacio a donde se dejó de trazar y seguir.
+  - *«La mira saltó lejos»:* apuntó a otra superficie (un mueble, el otro lado del cuarto). Volver a apuntar a la base de la pared cerca de donde venía; los saltos de más de 60 cm se descartan solos.
+  - *«¿Qué tan preciso es?»:* en las pruebas con datos simulados, con 2 cm de temblor de mano, las paredes salen al centímetro y los radios con error de 1 a 4 %. En un recorrido real se suma un error chico de la cámara (1 a 2 % en recorridos largos); cerrar el plano en el punto de partida lo corrige bastante.
+  - *«En iPhone no anda»:* el recorrido necesita realidad aumentada en el navegador, que solo tiene Android con Chrome. En iPhone se puede ver el ejemplo y abrir recorridos guardados.
+- Desarrollado por The DOM Studio Web.
