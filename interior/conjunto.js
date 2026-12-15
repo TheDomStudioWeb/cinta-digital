@@ -37,7 +37,7 @@ export function prepararAmbiente(nombre, datos) {
     let u = [(B[0] - A[0]) / w, (B[1] - A[1]) / w];
     const m = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
     if (!dentro([m[0] - u[1] * 0.06, m[1] + u[0] * 0.06], c)) { [A, B] = [B, A]; u = [-u[0], -u[1]]; }
-    (a.tipo === 'puerta' ? puertas : ventanas).push({ A, B, m, u, w });
+    (a.tipo === 'puerta' ? puertas : ventanas).push({ A, B, m, u, w, ...(a.ant != null ? { ant: a.ant } : {}) });
   });
   // muestras cada 12 cm dentro del ambiente (para medir si dos ambientes se pisan)
   const xs = c.map((q) => q[0]), ys = c.map((q) => q[1]), muestras = [];
@@ -91,7 +91,7 @@ export function armarConjunto(ambs, uniones, { raiz = 0 } = {}) {
     contorno: a.contorno.map((q) => R(mover(poses[i], q))),
     piezas: a.piezas.filter((z) => z.tipo === 'recta').map((z) => ({ desde: R(mover(poses[i], z.desde)), hasta: R(mover(poses[i], z.hasta)), largo: z.largo })),
     puertas: a.puertas.map((p, k) => ({ a: R(mover(poses[i], p.A)), b: R(mover(poses[i], p.B)), w: p.w, n: k + 1, unida: usadas.has(i + ':' + k) })),
-    ventanas: a.ventanas.map((p) => ({ a: R(mover(poses[i], p.A)), b: R(mover(poses[i], p.B)), w: p.w }))
+    ventanas: a.ventanas.map((p) => ({ a: R(mover(poses[i], p.A)), b: R(mover(poses[i], p.B)), w: p.w, ...(p.ant != null ? { ant: p.ant } : {}) }))
   }));
   return { ambientes: salida, area: ambs.reduce((t, a) => t + a.area, 0), sueltos, superposicion: superposicion(ambs, poses) };
 }

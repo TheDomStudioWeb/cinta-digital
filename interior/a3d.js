@@ -5,7 +5,7 @@
    3) puertas y ventanas pasan a «a tantos metros del inicio de la pared» con su ancho;
    4) el nombre de cada ambiente va a un punto bien adentro. Coordenadas en metros, x a la derecha, y hacia abajo.
    The DOM Studio Web */
-const TH = 0.15;
+const TH = 0.15, DINTEL = 2.15; // Planos 3D: paredes de 15 cm y aberturas hasta 2,15 m (la ventana se define por su alto: antepecho = 2,15 − alto)
 const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const areaSig = (c) => { let s = 0; for (let i = 0; i < c.length; i++) { const a = c[i], b = c[(i + 1) % c.length]; s += a[0] * b[1] - b[0] * a[1]; } return s / 2; };
 function dentro(q, c) { let r = false; for (let i = 0, j = c.length - 1; i < c.length; j = i++) { const a = c[i], b = c[j]; if ((a[1] > q[1]) !== (b[1] > q[1]) && q[0] < (b[0] - a[0]) * (q[1] - a[1]) / (b[1] - a[1]) + a[0]) r = !r; } return r; }
@@ -32,7 +32,7 @@ export function aPlanos3D(conj, { giro = 0, alto = null } = {}) {
   let segs = [];
   conj.ambientes.forEach((a, ia) => {
     const C = a.contorno.map(R), E = correr(C, TH / 2);
-    const ab = a.puertas.map((p) => ({ t: 'door', a: R(p.a), b: R(p.b) })).concat(a.ventanas.map((p) => ({ t: 'win', a: R(p.a), b: R(p.b) })));
+    const ab = a.puertas.map((p) => ({ t: 'door', a: R(p.a), b: R(p.b) })).concat(a.ventanas.map((p) => ({ t: 'win', a: R(p.a), b: R(p.b), ant: p.ant })));
     for (let i = 0; i < E.length; i++) segs.push({ a: E[i], b: E[(i + 1) % E.length], amb: ia, ab });
   });
   segs = segs.filter((s) => d(s.a, s.b) > 0.02);
@@ -61,7 +61,7 @@ export function aPlanos3D(conj, { giro = 0, alto = null } = {}) {
       const m = [(x.a[0] + x.b[0]) / 2, (x.a[1] + x.b[1]) / 2], w = d(x.a, x.b);
       const t = (m[0] - s.a[0]) * u[0] + (m[1] - s.a[1]) * u[1], dist = Math.abs((m[0] - s.a[0]) * u[1] - (m[1] - s.a[1]) * u[0]);
       const ux = Math.abs(((x.b[0] - x.a[0]) * u[1] - (x.b[1] - x.a[1]) * u[0]) / (w || 1));
-      if (dist < 0.25 && ux < 0.3 && t > w / 2 - 0.05 && t < L - w / 2 + 0.05 && !usadas.has(x)) { usadas.add(x); o.push({ t: x.t, p: Math.max(w / 2 + 0.02, Math.min(L - w / 2 - 0.02, t)), w: Math.max(0.5, Math.min(2.4, w)) }); }
+      if (dist < 0.25 && ux < 0.3 && t > w / 2 - 0.05 && t < L - w / 2 + 0.05 && !usadas.has(x)) { usadas.add(x); o.push({ t: x.t, p: Math.max(w / 2 + 0.02, Math.min(L - w / 2 - 0.02, t)), w: Math.max(0.5, Math.min(2.4, w)), ...(x.t === 'win' && x.ant != null ? { a: Math.max(0.3, Math.min(DINTEL, Math.round((DINTEL - x.ant) * 100) / 100)) } : {}) }); }
     });
     return { a: s.a, b: s.b, o };
   });

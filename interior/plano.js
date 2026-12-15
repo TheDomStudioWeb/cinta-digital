@@ -241,7 +241,7 @@ export function svgPlano(plano, aberturas = [], { titulo = 'Plano trazado', anch
   }).join('');
   const abs = aberturas.map((a) => { // la etiqueta va hacia adentro del ambiente, para no pisar la medida de la pared
     const mx = (a.a[0] + a.b[0]) / 2, mz = (a.a[1] + a.b[1]) / 2, vx = cx - mx, vz = cz - mz, L = Math.hypot(vx, vz) || 1, col = a.tipo === 'puerta' ? '#2e7d32' : '#1565c0';
-    return `<line x1="${X(a.a[0])}" y1="${Z(a.a[1])}" x2="${X(a.b[0])}" y2="${Z(a.b[1])}" stroke="${col}" stroke-width="10" stroke-linecap="round"/><text x="${X(mx) + vx / L * 60}" y="${Z(mz) + vz / L * 30 + 4}" text-anchor="middle" fill="${col}" font-size="13" font-weight="700">${a.tipo === 'puerta' ? 'Puerta' : 'Ventana'} ${metros(d(a.a, a.b))}</text>`;
+    return `<line x1="${X(a.a[0])}" y1="${Z(a.a[1])}" x2="${X(a.b[0])}" y2="${Z(a.b[1])}" stroke="${col}" stroke-width="10" stroke-linecap="round"/><text x="${X(mx) + vx / L * 60}" y="${Z(mz) + vz / L * 30 + 4}" text-anchor="middle" fill="${col}" font-size="13" font-weight="700">${a.tipo === 'puerta' ? 'Puerta' : 'Ventana'} ${metros(d(a.a, a.b))}${a.ant != null ? ' · antepecho ' + metros(a.ant) : ''}</text>`;
   }).join('');
   const barra = Math.max(1, Math.round(2 / esc * 100) / 100 > 1 ? 1 : 1);
   const resumen = [plano.cerrado ? 'Superficie ' + f2(plano.area) + ' m²' : 'Recorrido abierto', 'Perímetro ' + metros(plano.perimetro)].join(' · ');
@@ -345,7 +345,7 @@ export function armarPorEsquinas(segs, { cerrar: pedirCierre = false, cierreCurv
     });
     return mejor && mejor.err < 1.2 && d(mejor.a, mejor.b) > 0.05 ? [mejor.a, mejor.b] : [A, B];
   };
-  const abs = aberturas.map((x) => { const base = W[x.k] || [0, 0]; const [a, b] = sobrePared([base[0] + x.a[0], base[1] + x.a[1]], [base[0] + x.b[0], base[1] + x.b[1]]); return { tipo: x.tipo, a, b }; });
+  const abs = aberturas.map((x) => { const base = W[x.k] || [0, 0]; const [a, b] = sobrePared([base[0] + x.a[0], base[1] + x.a[1]], [base[0] + x.b[0], base[1] + x.b[1]]); return { tipo: x.tipo, a, b, ...(x.ant != null ? { ant: x.ant } : {}) }; });
   const perimetro = piezas.reduce((t, pz) => t + (pz.tipo === 'recta' ? pz.largo : pz.arco), 0);
   const res = { contorno, cerrado, piezas, perimetro, area: cerrado ? area(contorno) : 0, error_cierre: errorCierre, aberturas: abs };
   return derecho ? enderezar(res) : res;
