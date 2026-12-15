@@ -280,7 +280,7 @@ export function ejemplo() {
    puntos intermedios y se calcula su radio). Cada lado se guarda como vector, tal como se vio al marcarlo.
    segs: [{ tipo: 'recta', v: [dx,dz] } | { tipo: 'curva', v: [dx,dz], m: [[dx,dz]…] (respecto de la esquina de inicio) }]
    vc: vector de cierre (última esquina → primera) medido al cerrar; aberturas: [{ tipo, k, a: [dx,dz], b: [dx,dz] }] respecto de la esquina k. */
-export function armarPorEsquinas(segs, { cerrar: pedirCierre = false, cierreCurvo = false, vc = null, aberturas = [], escuadra = true } = {}) {
+export function armarPorEsquinas(segs, { cerrar: pedirCierre = false, cierreCurvo = false, vc = null, aberturas = [], escuadra = true, derecho = true } = {}) {
   const S = segs.map((s) => ({ tipo: s.tipo, v: s.v.slice(), m: (s.m || []).map((q) => q.slice()) }));
   const cerrado = (pedirCierre || cierreCurvo) && S.length >= 2;
   if (cerrado && !cierreCurvo) S.push({ tipo: 'recta', v: vc ? vc.slice() : null, m: [], cierre: true });
@@ -347,7 +347,24 @@ export function armarPorEsquinas(segs, { cerrar: pedirCierre = false, cierreCurv
   };
   const abs = aberturas.map((x) => { const base = W[x.k] || [0, 0]; const [a, b] = sobrePared([base[0] + x.a[0], base[1] + x.a[1]], [base[0] + x.b[0], base[1] + x.b[1]]); return { tipo: x.tipo, a, b }; });
   const perimetro = piezas.reduce((t, pz) => t + (pz.tipo === 'recta' ? pz.largo : pz.arco), 0);
-  return { contorno, cerrado, piezas, perimetro, area: cerrado ? area(contorno) : 0, error_cierre: errorCierre, aberturas: abs };
+  const res = { contorno, cerrado, piezas, perimetro, area: cerrado ? area(contorno) : 0, error_cierre: errorCierre, aberturas: abs };
+  return derecho ? enderezar(res) : res;
+}
+
+/* Plano derecho: se gira todo para que las paredes queden horizontales y verticales, como un plano de arquitecto.
+   La dirección dominante es el promedio de las paredes rectas «módulo 90°» (pesado por su largo), así una pared
+   en ángulo o una curva no tuercen el resto. Superficie, perímetro y medidas no cambian. */
+export function enderezar(p) {
+  let sx = 0, sy = 0;
+  p.piezas.forEach((pz) => { if (pz.tipo !== 'recta' || pz.largo < 0.2) return; const a = Math.atan2(pz.hasta[1] - pz.desde[1], pz.hasta[0] - pz.desde[0]); sx += pz.largo * Math.cos(4 * a); sy += pz.largo * Math.sin(4 * a); });
+  if (Math.hypot(sx, sy) < 1e-6) return p;
+  const g = -Math.atan2(sy, sx) / 4, c = Math.cos(g), s = Math.sin(g);
+  if (Math.abs(g) < 1e-4) return p;
+  const R = (q) => [q[0] * c - q[1] * s, q[0] * s + q[1] * c];
+  return { ...p, rotacion: g,
+    contorno: p.contorno.map(R),
+    piezas: p.piezas.map((pz) => ({ ...pz, desde: R(pz.desde), hasta: R(pz.hasta), ...(pz.centro ? { centro: R(pz.centro) } : {}), ...(pz.puntos ? { puntos: pz.puntos.map(R) } : {}) })),
+    aberturas: p.aberturas.map((x) => ({ ...x, a: R(x.a), b: R(x.b) })) };
 }
 
 // Ejemplo por esquinas: ambiente de 5 × 4 m con una pared curva de radio 3 m (cuerda 2 m) y una puerta
