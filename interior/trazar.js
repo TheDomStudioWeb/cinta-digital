@@ -289,6 +289,11 @@ export async function iniciarTrazado({ THREE, onFin, onError }) {
           const pared = Math.abs(H[5]) < 0.35 && hp[1] > piso + 0.6, mesada = H[5] > 0.9 && hp[1] > piso + 0.4 && hp[1] < piso + 1.4;
           if (pared || mesada) { punto = [hp[0], piso, hp[2]]; sobrePiso = true; fuenteMira = pared ? 'pared' : 'mesada'; puntoVisto = hp; }
         }
+        // Si todavía no detectó la mesada como superficie, sirve un punto suelto (textura) que esté a la altura de un mueble
+        if (!punto && hitsP.length) {
+          const q = hitsP[0].getPose(ref).transform.position;
+          if (q.y > piso + 0.4 && q.y < piso + 2.2 && Math.hypot(q.x - o[0], q.y - o[1], q.z - o[2]) < 5) { punto = [q.x, piso, q.z]; sobrePiso = true; fuenteMira = 'mesada'; puntoVisto = [q.x, q.y, q.z]; }
+        }
       }
     }
     const modoEsp = (S.modo === 'techo' && S.alto || S.modo === 'mueble') && !S.techo && S.antep === null;
