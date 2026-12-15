@@ -210,8 +210,8 @@ Con foto, la medida es correcta solo sobre el mismo plano que la referencia y co
     <div class="lbl">Cómo se usa</div>
     <div class="note">1. Poné los objetos sobre una superficie <b>lisa y de otro color</b> (hoja blanca para clavos o tornillos, algo oscuro para fósforos o cosas claras), <b>separados</b> lo más posible.<br>
     2. Sacá la foto <b>desde arriba</b>, con buena luz y sin tu sombra encima.<br>
-    3. La app los marca y los cuenta. Revisá: <b>tocá uno de más para sacarlo</b>, o <b>tocá donde falta uno para sumarlo</b>. Si dos se tocan, los cuenta por tamaño (×2, ×3).<br>
-    4. Si cuenta mal los grupos, tocá <b>👆 Ejemplo</b> y después un objeto suelto: ese es el tamaño de uno.</div>
+    3. <b>Tocá uno de los objetos que querés contar</b>: la app cuenta solo los parecidos (color, tamaño y forma), aunque haya otras cosas en la foto. Si dos se tocan, los cuenta por tamaño (×2, ×3).<br>
+    4. Revisá: <b>tocá uno de más para sacarlo</b>, o <b>tocá donde falta uno para sumarlo</b>. Para contar otra cosa de la misma foto, «👆 Elegir otro objeto».</div>
   </div>
   <div class="row"><label class="bP" style="justify-content:center;border-radius:12px;padding:14px;font-weight:700;margin:0;cursor:pointer;text-align:center">📷 Sacar o elegir foto<input id="cnFoto" type="file" accept="image/*" capture="environment" hidden></label><button class="bS" id="cnEjemplo">Ver un ejemplo</button></div>
   <div class="note" id="cnEstado"></div>
@@ -220,7 +220,7 @@ Con foto, la medida es correcta solo sobre el mismo plano que la referencia y co
     <div class="note" id="cnNota" style="text-align:center"></div>
     <canvas id="cnCanvas" style="width:100%;height:auto;display:block;border-radius:10px;margin:8px 0;touch-action:manipulation"></canvas>
     <label class="note" style="display:flex;gap:8px;align-items:center;text-align:left">Sensibilidad <input id="cnSens" type="range" min="0.5" max="1.6" step="0.05" value="1" style="flex:1"></label>
-    <div class="row"><button class="bS" id="cnModoEj">👆 Ejemplo</button><button class="bS" id="cnDeshacer">↶ Deshacer</button><button class="bS" id="cnReiniciar">Volver a contar</button></div>
+    <div class="row"><button class="bS" id="cnTodo" hidden>Contar todo</button><button class="bS" id="cnModoEj">👆 Elegir otro objeto</button><button class="bS" id="cnDeshacer">↶ Deshacer</button><button class="bS" id="cnReiniciar">Volver a contar</button></div>
     <div class="row"><button class="bS" id="cnBajar">🖼️ Imagen con el conteo</button><button class="bS" id="cnCopiar">📋 Copiar</button></div>
   </div>
 </section>
@@ -696,12 +696,16 @@ $('bAR').onclick = async () => {
 };
 
 // ════════ CONTADOR DE OBJETOS ════════
-import { preparar as cnPreparar, detectar as cnDetectar, tocado as cnTocado } from './contar.js';
+import { preparar as cnPreparar, detectar as cnDetectar, tocado as cnTocado, porEjemplo as cnPorEjemplo } from './contar.js';
 (() => {
-  const CN = { P: null, R: null, img: null, sens: 1, unidad: null, quitados: new Set(), menos: new Map(), extras: [], hist: [], modoEj: false };
+  const CN = { P: null, R: null, R0: null, ref: null, todo: false, img: null, sens: 1, unidad: null, quitados: new Set(), menos: new Map(), extras: [], hist: [], modoEj: false };
   const total = () => CN.R ? CN.R.comps.reduce((t, c) => t + (CN.quitados.has(c.id) ? 0 : Math.max(0, c.k - (CN.menos.get(c.id) || 0))), 0) + CN.extras.length : 0;
+  // Primero se detecta todo lo que se separa del fondo; se cuenta solo lo parecido al ejemplo que toca la persona
+  // («Contar todo» cuenta todo, para fotos con fondo liso)
   function contar() {
-    CN.R = cnDetectar(CN.P, { sensibilidad: CN.sens, unidad: CN.unidad });
+    CN.R0 = cnDetectar(CN.P, { sensibilidad: CN.sens, unidad: CN.todo ? CN.unidad : null });
+    if (CN.ref) { const c = cnTocado(CN.R0, CN.ref.x, CN.ref.y, Math.max(14, CN.P.W / 60), true); if (c) CN.ref = { ...c }; CN.R = cnPorEjemplo(CN.R0, CN.ref); }
+    else CN.R = CN.todo ? CN.R0 : null;
     pintar();
   }
   function dibujar(g, W, H, escala) {
@@ -721,29 +725,38 @@ import { preparar as cnPreparar, detectar as cnDetectar, tocado as cnTocado } fr
   }
   function pintar() {
     const c = $('cnCanvas'), W = CN.P.W, H = CN.P.H; c.width = W; c.height = H;
+    $('cnCard').hidden = false;
+    if (!CN.R) { c.getContext('2d').drawImage(CN.P.canvas, 0, 0, W, H); $('cnTotal').textContent = '—'; $('cnNota').innerHTML = '<b>Tocá uno de los objetos que querés contar.</b> Se cuentan solo los parecidos (color, tamaño y forma). Si el fondo es liso y querés contar todo, tocá «Contar todo».'; $('cnModoEj').textContent = '👆 Elegir otro objeto'; $('cnTodo').hidden = false; return; }
+    $('cnTodo').hidden = true;
     dibujar(c.getContext('2d'), W, H, 1);
     const R = CN.R, grupos = R.comps.filter((q) => q.k > 1 && !CN.quitados.has(q.id)).length;
     $('cnTotal').textContent = total(); $('cnCard').hidden = false;
     $('cnNota').textContent = [grupos ? grupos + ' grupo' + (grupos > 1 ? 's' : '') + ' de objetos que se tocan (contados por tamaño)' : '', CN.extras.length ? CN.extras.length + ' sumado' + (CN.extras.length > 1 ? 's' : '') + ' a mano' : '', CN.quitados.size ? CN.quitados.size + ' sacado' + (CN.quitados.size > 1 ? 's' : '') + ' a mano' : '', CN.unidad ? 'tamaño de uno: el del ejemplo' : ''].filter(Boolean).join(' · ') || 'Revisá: tocá uno de más para sacarlo o donde falta para sumarlo.';
-    $('cnModoEj').textContent = CN.modoEj ? '👆 Tocá un objeto suelto…' : '👆 Ejemplo';
+    $('cnModoEj').textContent = CN.modoEj ? '👆 Tocá el objeto a contar…' : '👆 Elegir otro objeto';
+    if (CN.ref) { const g = c.getContext('2d'), k = 1; g.strokeStyle = 'rgba(21,101,192,.95)'; g.lineWidth = Math.max(3, W / 300); g.setLineDash([10, 6]); g.strokeRect(CN.ref.x0 - 4, CN.ref.y0 - 4, CN.ref.x1 - CN.ref.x0 + 8, CN.ref.y1 - CN.ref.y0 + 8); g.setLineDash([]); }
   }
   async function abrir(src) {
     const im = new Image(); im.src = src;
     try { await im.decode(); } catch { $('cnEstado').textContent = 'No se pudo abrir la imagen.'; return; }
     $('cnEstado').textContent = 'Contando…'; await new Promise((r) => setTimeout(r, 30));
-    CN.P = cnPreparar(im); CN.unidad = null; CN.quitados = new Set(); CN.menos = new Map(); CN.extras = []; CN.hist = []; CN.modoEj = false;
+    CN.P = cnPreparar(im); CN.unidad = null; CN.ref = null; CN.todo = false; CN.quitados = new Set(); CN.menos = new Map(); CN.extras = []; CN.hist = []; CN.modoEj = false;
     contar(); $('cnEstado').textContent = ''; $('cnCard').scrollIntoView({ behavior: 'smooth' });
   }
   $('cnFoto').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const u = URL.createObjectURL(f); abrir(u).finally(() => setTimeout(() => URL.revokeObjectURL(u), 5000)); };
   $('cnEjemplo').onclick = () => abrir('ejemplo-contar.jpg');
   $('cnSens').oninput = () => { CN.sens = +$('cnSens').value; if (CN.P) { CN.quitados = new Set(); CN.menos = new Map(); contar(); } };
-  $('cnModoEj').onclick = () => { CN.modoEj = !CN.modoEj; if (CN.P) pintar(); };
-  $('cnReiniciar').onclick = () => { if (!CN.P) return; CN.unidad = null; CN.quitados = new Set(); CN.menos = new Map(); CN.extras = []; CN.hist = []; CN.sens = 1; $('cnSens').value = 1; contar(); };
+  $('cnModoEj').onclick = () => { if (!CN.P) return; CN.ref = null; CN.todo = false; CN.quitados = new Set(); CN.menos = new Map(); CN.extras = []; CN.hist = []; CN.R = null; pintar(); };
+  $('cnTodo').onclick = () => { if (!CN.P) return; CN.todo = true; CN.ref = null; contar(); };
+  $('cnReiniciar').onclick = () => { if (!CN.P) return; CN.unidad = null; CN.ref = null; CN.todo = false; CN.quitados = new Set(); CN.menos = new Map(); CN.extras = []; CN.hist = []; CN.sens = 1; $('cnSens').value = 1; contar(); };
   $('cnDeshacer').onclick = () => { const h = CN.hist.pop(); if (!h) return; if (h.t === 'q') CN.quitados.delete(h.id); else if (h.t === 'r') CN.quitados.add(h.id); else if (h.t === 'm') { const v = (CN.menos.get(h.id) || 1) - 1; if (v) CN.menos.set(h.id, v); else CN.menos.delete(h.id); } else if (h.t === 'e') CN.extras.pop(); else if (h.t === 'x') CN.extras.splice(h.i, 0, h.q); pintar(); };
   $('cnCanvas').onclick = (e) => {
-    if (!CN.R) return; const r = $('cnCanvas').getBoundingClientRect(), x = (e.clientX - r.left) / r.width * CN.P.W, y = (e.clientY - r.top) / r.height * CN.P.H;
+    if (!CN.P || !CN.R0) return; const r = $('cnCanvas').getBoundingClientRect(), x = (e.clientX - r.left) / r.width * CN.P.W, y = (e.clientY - r.top) / r.height * CN.P.H;
+    if (!CN.R) { // primer toque: el objeto a contar
+      const ej = cnTocado(CN.R0, x, y, Math.max(14, CN.P.W / 60), true);
+      if (!ej) { $('cnNota').innerHTML = '<b>Ahí no se distingue un objeto del fondo.</b> Tocá justo encima de uno, o subí la sensibilidad.'; return; }
+      CN.ref = { ...ej }; CN.quitados = new Set(); CN.menos = new Map(); CN.extras = []; CN.hist = []; contar(); try { navigator.vibrate?.(15); } catch {} return;
+    }
     const c = cnTocado(CN.R, x, y, Math.max(14, CN.P.W / 60));
-    if (CN.modoEj) { if (c) { CN.unidad = c.area; CN.modoEj = false; CN.quitados = new Set(); CN.menos = new Map(); contar(); } return; }
     const ie = CN.extras.findIndex((q) => Math.hypot(q.x - x, q.y - y) < Math.max(14, CN.P.W / 60));
     if (ie >= 0) { CN.hist.push({ t: 'x', i: ie, q: CN.extras[ie] }); CN.extras.splice(ie, 1); }
     else if (c && CN.quitados.has(c.id)) { CN.quitados.delete(c.id); CN.hist.push({ t: 'r', id: c.id }); }
@@ -753,9 +766,11 @@ import { preparar as cnPreparar, detectar as cnDetectar, tocado as cnTocado } fr
     try { navigator.vibrate?.(10); } catch {} pintar();
   };
   $('cnBajar').onclick = () => {
-    if (!CN.R) return; const W = CN.P.W, H = CN.P.H, bar = Math.round(Math.max(56, H / 14)), c = document.createElement('canvas'); c.width = W; c.height = H + bar; const g = c.getContext('2d');
-    g.fillStyle = '#0e1116'; g.fillRect(0, 0, W, bar); g.fillStyle = '#f5b301'; g.font = '800 ' + Math.round(bar * 0.5) + 'px system-ui,sans-serif'; g.textBaseline = 'middle'; g.fillText(total() + ' objetos', bar * 0.3, bar / 2);
-    g.fillStyle = '#8a96a8'; g.font = Math.round(bar * 0.24) + 'px system-ui,sans-serif'; g.textAlign = 'right'; g.fillText('Cinta Interior · The DOM Studio Web · thedomstudioweb.github.io', W - bar * 0.3, bar / 2); g.textAlign = 'left';
+    if (!CN.R) return; const W = CN.P.W, H = CN.P.H, bar = Math.round(Math.max(70, H / 11)), c = document.createElement('canvas'); c.width = W; c.height = H + bar; const g = c.getContext('2d');
+    // dos renglones: el total grande arriba y la firma chica abajo (así no se pisan aunque el número sea largo)
+    g.fillStyle = '#0e1116'; g.fillRect(0, 0, W, bar); g.textBaseline = 'middle';
+    g.fillStyle = '#f5b301'; g.font = '800 ' + Math.round(bar * 0.42) + 'px system-ui,sans-serif'; g.fillText(total() + (total() === 1 ? ' objeto' : ' objetos'), bar * 0.25, bar * 0.38);
+    g.fillStyle = '#8a96a8'; g.font = Math.round(bar * 0.17) + 'px system-ui,sans-serif'; g.fillText('Contado con Cinta Interior · The DOM Studio Web · thedomstudioweb.github.io', bar * 0.25, bar * 0.8);
     g.save(); g.translate(0, bar); dibujar(g, W, H, 1); g.restore();
     c.toBlob((b) => bajar('conteo-' + total() + '-objetos.png', b), 'image/png');
   };
