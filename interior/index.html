@@ -121,6 +121,18 @@ a.volver{color:var(--ac);text-decoration:none;font-size:14px}
   <div class="row"><button class="bP" id="bPlano">▶ Empezar</button></div>
   <div class="row"><button class="bS" id="bEjemplo">Ver un ejemplo</button><label class="bS" style="justify-content:center;border-radius:12px;padding:14px;font-weight:700;margin:0;cursor:pointer">📂 Abrir guardado<input id="fPlano" type="file" accept=".json,application/json" hidden></label></div>
   <div class="note" id="plEstado"></div>
+  <div class="card" id="cjCard" hidden>
+    <div class="lbl">🏠 Plano completo (varios ambientes)</div>
+    <div class="note">Medí cada ambiente por separado <b>marcando sus puertas</b> y sumalo acá (o abrí los planos guardados). Los ambientes se unen por las puertas que comparten: tocá <b>✨ Armar solo</b> y corregí abajo la puerta que no corresponda. Los números verdes son las puertas de cada ambiente; rellenas, las que ya están unidas.</div>
+    <div id="cjLista"></div>
+    <div class="row"><label class="bS" style="justify-content:center;border-radius:12px;padding:14px;font-weight:700;margin:0;cursor:pointer;text-align:center">📂 Sumar planos guardados<input id="fCj" type="file" accept=".json,application/json" multiple hidden></label><button class="bP" id="bCjArmar">✨ Armar solo</button></div>
+    <div id="cjUniones"></div>
+    <div id="cjSvg" style="background:#fff;border-radius:10px;overflow:hidden;margin:8px 0"></div>
+    <div class="note" id="cjNota"></div>
+    <div class="row"><button class="bS" id="bCjGirar">↻ Girar</button><button class="bS" id="bCjSvg">⬇ SVG</button><button class="bS" id="bCjPng">🖼️ Imagen</button></div>
+    <div class="row"><button class="bS" id="bCjJson">💾 Guardar</button><label class="bS" style="justify-content:center;border-radius:12px;padding:14px;font-weight:700;margin:0;cursor:pointer;text-align:center">📂 Abrir completo<input id="fCjAbrir" type="file" accept=".json,application/json" hidden></label><button class="bD" id="bCjBor">Borrar todo</button></div>
+  </div>
+  <div class="row" id="cjAbrirFila"><button class="bS" id="bCjMostrar">🏠 Plano completo (varios ambientes)</button></div>
   <div class="card" id="resPlano" hidden>
     <div class="lbl" id="plTitulo">Plano</div>
     <div id="plSvg" style="background:#fff;border-radius:10px;overflow:hidden;margin:8px 0"></div>
@@ -129,6 +141,7 @@ a.volver{color:var(--ac);text-decoration:none;font-size:14px}
     <div id="plTabla"></div>
     <div class="row"><button class="bS" id="bPlSvg">⬇ SVG</button><button class="bS" id="bPlPng">🖼️ Imagen</button><button class="bS" id="bPlJson">💾 Guardar</button></div>
     <div class="row"><button class="bS" id="bPlCop">📋 Copiar medidas</button><button class="bD" id="bPlBor">Borrar</button></div>
+    <div class="row" style="align-items:center"><input id="plNombre" placeholder="Nombre del ambiente (ej.: Cocina)" style="flex:1;min-width:0;padding:12px;border-radius:12px;border:1px solid #cfd6df;font-size:15px"><button class="bP" id="bPlSumar" style="flex:0 0 auto">➕ Sumar al plano completo</button></div>
   </div>
 </section>
 
@@ -583,6 +596,7 @@ $('bAR').onclick = async () => {
 // ════════ PLANO CAMINANDO ════════
 import { armarPlano, armarPorEsquinas, svgPlano, ejemploEsquinas, metros } from './plano.js';
 import { iniciarTrazado } from './trazar.js';
+import { prepararAmbiente, proponerUniones, armarConjunto, svgConjunto } from './conjunto.js';
 const PL = { datos: null, plano: null, svg: '' };
 function mostrarPlano(datos, titulo) {
   PL.datos = datos; PL.titulo = titulo;
@@ -620,6 +634,71 @@ $('fPlano').onchange = async (e) => { const f = e.target.files[0]; e.target.valu
     if (Array.isArray(j.segs)) mostrarPlano({ modo: 'esquinas', segs: j.segs, vc: j.vc || null, cerrar: !!j.cerrar, cierreCurvo: !!j.cierreCurvo, aberturas: j.aberturas || [] }, 'Plano guardado');
     else if (Array.isArray(j.tramos)) mostrarPlano({ tramos: j.tramos, aberturas: j.aberturas || [], cerrar: !!j.cerrar }, 'Plano guardado');
     else throw 0; } catch { $('plEstado').textContent = 'Ese archivo no es un plano de Cinta Interior.'; } };
+
+// ════════ PLANO COMPLETO (varios ambientes unidos por sus puertas) ════════
+const CJ = { ambs: [], uniones: [], raiz: 0, giro: 0, svg: '', conj: null };
+const cjGuardar = () => { try { localStorage.setItem('cinta_conjunto', JSON.stringify({ ambientes: CJ.ambs.map((a) => ({ nombre: a.nombre, datos: a.datos })), uniones: CJ.uniones, raiz: CJ.raiz, giro: CJ.giro })); } catch {} };
+function cjCargar(j) {
+  CJ.ambs = []; (j.ambientes || []).forEach((a) => { try { CJ.ambs.push(prepararAmbiente(a.nombre, a.datos)); } catch {} });
+  CJ.uniones = (j.uniones || []).filter((u) => CJ.ambs[u.hijo] && CJ.ambs[u.padre]); CJ.raiz = Math.min(j.raiz || 0, Math.max(0, CJ.ambs.length - 1)); CJ.giro = j.giro || 0;
+}
+try { const j = JSON.parse(localStorage.getItem('cinta_conjunto') || 'null'); if (j) cjCargar(j); } catch {}
+const datosEsquinas = (j) => ({ modo: 'esquinas', segs: j.segs, vc: j.vc || null, cerrar: true, cierreCurvo: !!j.cierreCurvo, aberturas: j.aberturas || [] });
+function cjSumar(nombre, datos) {
+  if (!datos || !Array.isArray(datos.segs) || datos.segs.length < 2) return 'Ese plano no tiene esquinas suficientes.';
+  let a; try { a = prepararAmbiente(nombre, datosEsquinas(datos)); } catch { return 'No se pudo leer ese plano.'; }
+  if (a.area < 0.3) return 'Ese plano está abierto o es muy chico: cerralo antes de sumarlo.';
+  CJ.ambs.push(a); return '';
+}
+function cjPintar() {
+  $('cjCard').hidden = false; $('cjAbrirFila').hidden = true;
+  const A = CJ.ambs;
+  $('cjLista').innerHTML = A.length ? `<table><tbody>${A.map((a, i) => `<tr><td><b>${esc(a.nombre)}</b>${i === CJ.raiz ? ' · central' : ''}</td><td>${a.area.toFixed(2).replace('.', ',')} m² · ${a.puertas.length} puerta${a.puertas.length === 1 ? '' : 's'}</td><td style="text-align:right"><button class="bD" data-q="${i}" style="padding:4px 10px;min-height:0">✕</button></td></tr>`).join('')}</tbody></table>` : '<div class="note">Todavía no hay ambientes. Sumá el plano que acabás de medir o abrí planos guardados.</div>';
+  $('cjLista').querySelectorAll('[data-q]').forEach((b) => b.onclick = () => {
+    const i = +b.dataset.q; A.splice(i, 1);
+    CJ.uniones = CJ.uniones.filter((u) => u.hijo !== i && u.padre !== i).map((u) => ({ ...u, hijo: u.hijo > i ? u.hijo - 1 : u.hijo, padre: u.padre > i ? u.padre - 1 : u.padre }));
+    if (CJ.raiz >= A.length) CJ.raiz = 0; cjGuardar(); cjPintar();
+  });
+  // Uniones: cada ambiente (menos el central) dice por qué puerta se une y con cuál
+  const pt = (a, k) => `${k + 1} (${metros(a.puertas[k].w)})`;
+  $('cjUniones').innerHTML = A.length > 1 ? `<div class="lbl" style="margin-top:10px">Uniones</div>
+    <label class="note" style="display:flex;gap:8px;align-items:center;text-align:left">Ambiente central <select id="cjRaiz">${A.map((a, i) => `<option value="${i}" ${i === CJ.raiz ? 'selected' : ''}>${esc(a.nombre)}</option>`).join('')}</select></label>
+    ${A.map((a, i) => { if (i === CJ.raiz) return ''; const u = CJ.uniones.find((x) => x.hijo === i);
+      return `<div class="note" style="text-align:left;margin:6px 0"><b>${esc(a.nombre)}</b>: puerta <select data-h="${i}" data-c="ph">${a.puertas.map((p, k) => `<option value="${k}" ${u && u.ph === k ? 'selected' : ''}>${pt(a, k)}</option>`).join('') || '<option>sin puertas</option>'}</select> con <select data-h="${i}" data-c="con"><option value="">— sin unir —</option>${A.map((b, j) => j === i ? '' : b.puertas.map((p, k) => `<option value="${j}:${k}" ${u && u.padre === j && u.pp === k ? 'selected' : ''}>${esc(b.nombre)} · puerta ${pt(b, k)}</option>`).join('')).join('')}</select></div>`; }).join('')}` : '';
+  const rz = $('cjRaiz'); if (rz) rz.onchange = () => { CJ.raiz = +rz.value; CJ.uniones = CJ.uniones.filter((u) => u.hijo !== CJ.raiz); cjGuardar(); cjPintar(); };
+  $('cjUniones').querySelectorAll('select[data-h]').forEach((s) => s.onchange = () => {
+    const i = +s.dataset.h, fila = $('cjUniones').querySelectorAll(`select[data-h="${i}"]`), ph = +fila[0].value, con = fila[1].value;
+    CJ.uniones = CJ.uniones.filter((u) => u.hijo !== i);
+    if (con !== '' && A[i].puertas.length) { const [j, k] = con.split(':').map(Number); CJ.uniones.push({ hijo: i, ph, padre: j, pp: k }); }
+    cjGuardar(); cjPintar();
+  });
+  if (!A.length) { $('cjSvg').innerHTML = ''; $('cjNota').textContent = ''; CJ.svg = ''; return; }
+  CJ.conj = armarConjunto(A, CJ.uniones, { raiz: CJ.raiz });
+  CJ.svg = svgConjunto(CJ.conj, { titulo: 'Plano completo', giro: CJ.giro, numeros: false });
+  $('cjSvg').innerHTML = svgConjunto(CJ.conj, { titulo: 'Plano completo', giro: CJ.giro }).replace('<svg ', '<svg style="width:100%;height:auto;display:block" ');
+  const c = CJ.conj; $('cjNota').textContent = [c.superposicion > 0.3 ? `⚠️ Hay ambientes que se pisan (unos ${c.superposicion.toFixed(1).replace('.', ',')} m²): revisá las uniones.` : '', c.sueltos.length ? `${c.sueltos.length} ambiente${c.sueltos.length > 1 ? 's' : ''} sin unir, al costado.` : ''].filter(Boolean).join(' ');
+}
+$('bCjMostrar').onclick = () => { cjPintar(); $('cjCard').scrollIntoView({ behavior: 'smooth' }); };
+$('bPlSumar').onclick = () => {
+  if (!PL.datos || !PL.datos.segs) { $('plEstado').textContent = 'Este plano es de la versión anterior: medilo de nuevo con 📍 Esquinas para sumarlo.'; return; }
+  const nombre = $('plNombre').value.trim() || 'Ambiente ' + (CJ.ambs.length + 1);
+  const err = cjSumar(nombre, PL.datos); if (err) { $('plEstado').textContent = err; return; }
+  $('plNombre').value = ''; cjGuardar(); cjPintar(); $('cjCard').scrollIntoView({ behavior: 'smooth' });
+};
+$('fCj').onchange = async (e) => {
+  const fs = Array.from(e.target.files); e.target.value = ''; const errores = [];
+  for (const f of fs) { try { const j = JSON.parse(await f.text()); const e2 = cjSumar(f.name.replace(/\.json$/i, '').replace(/[_-]+/g, ' ').replace(/^plano cinta interior ?/i, '') || 'Ambiente ' + (CJ.ambs.length + 1), j); if (e2) errores.push(f.name + ': ' + e2); } catch { errores.push(f.name + ': no es un plano de Cinta Interior.'); } }
+  cjGuardar(); cjPintar(); if (errores.length) $('cjNota').textContent = errores.join(' ');
+};
+$('bCjArmar').onclick = () => { if (CJ.ambs.length < 2) { $('cjNota').textContent = 'Sumá al menos dos ambientes.'; return; } const r = proponerUniones(CJ.ambs); CJ.uniones = r.uniones; CJ.raiz = r.raiz; cjGuardar(); cjPintar(); };
+$('bCjGirar').onclick = () => { CJ.giro = (CJ.giro + 1) % 4; cjGuardar(); cjPintar(); };
+$('bCjSvg').onclick = () => CJ.svg && bajar('plano-completo-cinta-interior.svg', new Blob([CJ.svg], { type: 'image/svg+xml' }));
+$('bCjPng').onclick = () => { if (!CJ.svg) return; const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.width * 2; c.height = im.height * 2; const g = c.getContext('2d'); g.scale(2, 2); g.drawImage(im, 0, 0); c.toBlob((b) => bajar('plano-completo-cinta-interior.png', b), 'image/png'); }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(CJ.svg); };
+$('bCjJson').onclick = () => { if (!CJ.ambs.length) return; const c = CJ.conj; bajar('plano-completo-cinta-interior.json', new Blob([JSON.stringify({ app: 'cinta-interior-completo', version: 1, fecha: new Date().toISOString(), unidad: 'm', ambientes: CJ.ambs.map((a) => ({ nombre: a.nombre, datos: a.datos })), uniones: CJ.uniones, raiz: CJ.raiz, giro: CJ.giro, superficie: c ? c.area : 0, contornos: c ? c.ambientes.map((a) => ({ nombre: a.nombre, area: a.area, contorno: a.contorno })) : [] }, null, 1)], { type: 'application/json' })); };
+$('fCjAbrir').onchange = async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const j = JSON.parse(await f.text()); if (!Array.isArray(j.ambientes)) throw 0; cjCargar(j); cjGuardar(); cjPintar(); } catch { $('cjNota').textContent = 'Ese archivo no es un plano completo de Cinta Interior.'; } };
+let cjOjo = 0;
+$('bCjBor').onclick = () => { if (Date.now() - cjOjo > 3000) { cjOjo = Date.now(); $('bCjBor').textContent = '¿Borrar todo?'; setTimeout(() => { $('bCjBor').textContent = 'Borrar todo'; }, 3000); return; } CJ.ambs = []; CJ.uniones = []; CJ.raiz = 0; CJ.giro = 0; cjGuardar(); cjPintar(); $('bCjBor').textContent = 'Borrar todo'; };
+if (CJ.ambs.length) $('bCjMostrar').textContent = `🏠 Plano completo (${CJ.ambs.length} ambiente${CJ.ambs.length > 1 ? 's' : ''})`;
 
 // ════════ FOTO CON REFERENCIA ════════
 const F = { img: null, refPts: [], segs: [], pend: null, modo: 'ref', escala: 0 }; // escala = cm por píxel de la imagen
