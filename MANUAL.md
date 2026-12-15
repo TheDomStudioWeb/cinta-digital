@@ -150,3 +150,10 @@ Marcar 9 m con la cinta (3 tramos de 3 m), caminarlos normal y contar pasos. Lar
 - **Revisar:** tocar un objeto marcado de más lo saca (o le resta uno si es un grupo); tocar donde falta uno lo suma (azul). «↶ Deshacer», «Volver a contar» y **Sensibilidad** (más alta = encuentra objetos más tenues). «👆 Ejemplo» y después un objeto suelto fija el tamaño de uno, para que los grupos se cuenten bien.
 - **Salida:** imagen con el conteo y los números (con la firma de The DOM) y copiar el total.
 - **Precisión:** en fotos de prueba simuladas (fósforos sueltos y cruzados, clavos, tornillos sobre fondo oscuro) contó exacto. En fotos reales falta probar: lo que más baja la precisión son objetos amontonados unos sobre otros, brillos del metal y sombras fuertes. Para materiales (caños, bolsas, ladrillos apilados) hará falta otra técnica.
+
+## App instalable (PWA) (15/12/2026)
+- Cinta (Digital e Interior) se instala como app en el celular: ícono propio (cinta métrica amarilla sobre negro), se abre a pantalla completa y anda **sin conexión** (menos el mapa satelital, que necesita internet).
+- **Android (Chrome):** aparece el botón «📲 Instalar Cinta en el celular» arriba (o en el menú ⋮ → «Instalar app»). **iPhone (Safari):** Compartir → «Agregar a inicio» (la app lo explica).
+- **Accesos directos:** manteniendo apretado el ícono aparecen Medir, Plano, Contar y Nivel.
+- Funciona sin conexión porque guarda las páginas, el código y las librerías (three.js, Leaflet, fuentes) la primera vez. Con conexión siempre carga lo último publicado; no hace falta reinstalar al actualizar.
+- Archivos: manifest.webmanifest, sw.js e icons/ en la raíz del repo.

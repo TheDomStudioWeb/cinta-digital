@@ -1,0 +1,23 @@
+{
+  "name": "Cinta Digital · The DOM Studio Web",
+  "short_name": "Cinta",
+  "description": "Medí terrenos caminando y ambientes, muebles y planos con la cámara del celular.",
+  "lang": "es-AR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0e1116",
+  "theme_color": "#0e1116",
+  "icons": [
+    { "src": "icons/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icono-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Cinta Interior · Medir", "short_name": "Medir", "url": "interior/#medir", "icons": [{ "src": "icons/icono-192.png", "sizes": "192x192" }] },
+    { "name": "Plano de ambientes", "short_name": "Plano", "url": "interior/#plano", "icons": [{ "src": "icons/icono-192.png", "sizes": "192x192" }] },
+    { "name": "Contar objetos", "short_name": "Contar", "url": "interior/#contar", "icons": [{ "src": "icons/icono-192.png", "sizes": "192x192" }] },
+    { "name": "Nivel", "short_name": "Nivel", "url": "interior/#nivel", "icons": [{ "src": "icons/icono-192.png", "sizes": "192x192" }] }
+  ]
+}

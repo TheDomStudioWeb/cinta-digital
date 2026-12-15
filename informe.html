@@ -1,6 +1,13 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Informe de Medición de Terreno — The DOM Studio Web</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-48.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cinta">
+<meta name="theme-color" content="#0e1116">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0a0a0a;--gold:#d4af37;--tx:#ece7da;--mut:#9a9486;--line:#2a2618;--card:#121110;--red:#FF6B61;--grn:#4CC38A}
@@ -100,4 +107,5 @@ $('ts').innerHTML=S.sides.map((s,i)=>{const d=s.gps-s.pm;return`<tr><td>${i+1}</
  +`<tr class="tot"><td>Total</td><td>${fx(per)}</td><td>${tn}</td><td>${fx(tp)}</td><td>—</td><td>${sg(per-tp)}</td></tr>`;
 $('tc').innerHTML=C.map((c,i)=>`<tr><td>${i+1}</td><td>${c.lat.toFixed(7)}</td><td>${c.lon.toFixed(7)}</td><td>${fx(c.alt)}</td><td>${fx(P[i].x,2)}</td><td>${fx(P[i].y,2)}</td><td>${sg(c.alt!=null?c.alt-z0:null)}</td></tr>`).join('');
 }
-</script></body></html>
+</script><script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{}));</script>
+</body></html>

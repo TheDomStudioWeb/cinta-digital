@@ -3,6 +3,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0e1116">
 <title>Cinta Digital</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-48.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cinta">
 <style>
 :root{--bg:#0e1116;--card:#171c24;--line:#262e3a;--tx:#e8edf3;--mut:#8a96a8;--ac:#f5b301;--ok:#3ecf8e;--bad:#ff5d5d}
 *{box-sizing:border-box}
@@ -35,6 +41,17 @@ footer{margin:20px 0 8px;text-align:center;font-size:11px;color:var(--mut)}foote
 </style></head><body>
 <h1>Cinta <span>Digital</span></h1>
 <div class="sub">Medí lados del terreno caminando: distancia por GPS y por pasos, y desnivel.</div>
+<div id="instalar" hidden style="margin:8px 0 4px"><button id="bInstalar" style="width:100%;padding:12px;border-radius:12px;border:1px solid #f5b301;background:transparent;color:#f5b301;font-weight:700;font-size:15px">📲 Instalar Cinta en el celular</button><div id="instalarNota" style="font-size:12.5px;color:#8a96a8;margin-top:6px;text-align:center"></div></div>
+<script>
+(()=>{const box=document.getElementById('instalar'),b=document.getElementById('bInstalar'),nota=document.getElementById('instalarNota');let ev=null;
+const instalada=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+if(instalada)return;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;box.hidden=false;});
+addEventListener('appinstalled',()=>{box.hidden=true;});
+if(/iphone|ipad|ipod/i.test(navigator.userAgent)){box.hidden=false;b.hidden=true;nota.textContent='Para instalarla: tocá Compartir (el cuadrado con la flecha) y después «Agregar a inicio».';}
+b.onclick=async()=>{if(!ev){nota.textContent='Abrí el menú del navegador (⋮) y tocá «Instalar app» o «Agregar a la pantalla principal».';return;}ev.prompt();const r=await ev.userChoice;ev=null;if(r.outcome==='accepted')box.hidden=true;};})();
+</script>
+
 <div class="st"><span><i id="dG" class="dot"></i>GPS <b id="sG">apagado</b></span><span><i id="dM" class="dot"></i>Pasos <b id="sM">—</b></span><span>Esquinas: <b id="sC">0</b></span></div>
 
 <div class="grid">
@@ -174,4 +191,5 @@ $('bCsv').onclick=()=>{
 document.addEventListener('visibilitychange',async()=>{if(running&&document.visibilityState==='visible'){try{wake=await navigator.wakeLock?.request('screen');}catch(e){}}});
 render();
 </script>
+<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{}));</script>
 </body></html>

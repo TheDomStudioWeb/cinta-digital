@@ -1,6 +1,13 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cinta Digital — Terreno 3D</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-48.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cinta">
+<meta name="theme-color" content="#0e1116">
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -60,4 +67,5 @@ const layout={paper_bgcolor:'#0e1116',scene:{xaxis:ax('Este (m)'),yaxis:ax('Nort
 const render=()=>Plotly.react('plot',traces($('exaggeration').checked?5:1),layout,{responsive:true,displaylogo:false});
 ['showSurface','showWire','showLabels','showPts','exaggeration'].forEach(id=>$(id).addEventListener('change',render));
 render();}
-</script></body></html>
+</script><script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{}));</script>
+</body></html>

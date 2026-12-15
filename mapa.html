@@ -1,6 +1,13 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Cinta Digital — Mapa</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-48.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cinta">
+<meta name="theme-color" content="#0e1116">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}html,body{height:100%;font-family:system-ui,-apple-system,Segoe UI,sans-serif}#map{height:100%}
@@ -40,4 +47,5 @@ if(C.length){
  document.getElementById('a').textContent=C.length>2?Math.round(Math.abs(ar/2)).toLocaleString('es-AR')+' m²':'—';
  document.getElementById('p').textContent=fx(S.sides.reduce((s,x)=>s+x.gps,0))+' m';document.getElementById('c').textContent=C.length;
  document.getElementById('d').textContent=al.length>1?fx(Math.max(...al)-Math.min(...al))+' m':'—';}
-</script></body></html>
+</script><script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{}));</script>
+</body></html>
