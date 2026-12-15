@@ -46,6 +46,10 @@ a.volver{color:var(--ac);text-decoration:none;font-size:14px}
 #mira::after{content:'';position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;background:#fff;border-radius:50%}
 #mira.sin{border-color:var(--bad)}
 #mira.est{border-color:var(--ac);border-style:dashed}
+#mira::before,#mira::after{content:"";position:absolute;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.45)}
+#mira::before{left:50%;top:-9px;bottom:-9px;width:1px;margin-left:-.5px}
+#mira::after{top:50%;left:-9px;right:-9px;height:1px;margin-top:-.5px}
+#mira.ok{border-color:#3ddc84}#mira.ok::before,#mira.ok::after{background:#3ddc84}
 #capaT{display:none;position:fixed;inset:0;font-family:system-ui,sans-serif;color:#fff;pointer-events:none}
 #capaT.on{display:block}
 #capaT .arriba{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
@@ -157,7 +161,7 @@ Con foto, la medida es correcta solo sobre el mismo plano que la referencia y co
 
 <div id="capa"><div id="mira" class="sin"></div><div id="etiquetas"></div>
   <div class="arriba"><div class="pill"><div id="vivo">—</div><div id="vivoNota">Mové el celular para detectar superficies</div></div><button class="pill bS" id="bSalir" style="min-height:44px">✕ Terminar</button></div>
-  <div class="fila2"><button id="bNueva">🗑 Borrar todo</button><button id="bFijar" aria-pressed="true">📌 Misma superficie</button><button id="bCerrar">⟲ Cerrar figura</button></div>
+  <div class="fila2"><button id="bNueva">🗑 Borrar todo</button><button id="bFijar" aria-pressed="true">📌 Misma superficie</button><button id="bEsc" aria-pressed="true">📐 Escuadra</button><button id="bCerrar">⟲ Cerrar figura</button></div>
   <div class="abajo"><button class="bS" id="bDesAR">↶ Deshacer</button><button class="bP" id="bPunto">+ Punto</button><button class="bS" id="bTotal" disabled>Σ —</button></div>
 </div>
 
@@ -350,6 +354,12 @@ $('bAR').onclick = async () => {
   // Anclas: cada punto queda pegado al lugar real. Cuando la cámara corrige su mapa del ambiente, el ancla se corrige con él
   // (sin anclas, el punto queda en la coordenada vieja y se «corre» de la esquina marcada).
   const anclas = (m) => { if (!m.anc) Object.defineProperty(m, 'anc', { value: [], writable: true, enumerable: false }); return m.anc; };
+  // Una mesa o un piso son horizontales y una pared es vertical: se endereza la normal que da la cámara.
+  // Un plano apenas inclinado (2 o 3°) acorta o alarga los lados que van «hacia adelante», sobre todo mirando en diagonal.
+  const plomo = (n) => { const L = Math.hypot(...n) || 1; let [x, y, z] = n.map((c) => c / L);
+    if (Math.abs(y) > 0.94) return [0, Math.sign(y), 0];
+    if (Math.abs(y) < 0.25) { const h = Math.hypot(x, z) || 1; return [x / h, 0, z / h]; }
+    return [x, y, z]; };
   let viva = true; // con la sesión terminada no se tocan las anclas: Chrome las libera solo (borrarlas después hacía caer la página)
   const soltar = (a) => { if (!viva) return; try { a?.delete?.(); } catch {} };
   let tablaSucia = false, ultTabla = 0;
@@ -387,6 +397,8 @@ $('bAR').onclick = async () => {
   const marcarFijar = () => $('bFijar').setAttribute('aria-pressed', AR.fijar);
   marcarFijar();
   $('bFijar').onclick = () => { AR.fijar = !AR.fijar; marcarFijar(); };
+  const marcarEsc = () => $('bEsc').setAttribute('aria-pressed', AR.escuadra !== false); marcarEsc();
+  $('bEsc').onclick = () => { AR.escuadra = AR.escuadra === false; marcarEsc(); };
   $('bPunto').onclick = () => {
     if (!punto) return;
     if (!estable) { $('vivoNota').textContent = 'Esperá: el celular todavía se está ubicando. Movelo de lado a lado.'; return; }
@@ -432,6 +444,8 @@ $('bAR').onclick = async () => {
     const tt = (n[0] * (pl.p[0] - o[0]) + n[1] * (pl.p[1] - o[1]) + n[2] * (pl.p[2] - o[2])) / den;
     return tt > 0.1 && tt < 12 ? [o[0] + d[0] * tt, o[1] + d[1] * tt, o[2] + d[2] * tt] : null;
   };
+  const hist = []; let quieto = false, escuadrado = false;
+  AR.escuadra = AR.escuadra !== false;
   let establesDesde = 0, vioSuperficie = false, recorrido = 0, ultCam = null, pedido = null, hitUsado = null;
   renderer.setAnimationLoop((t, frame) => {
     if (!frame || !viva) return;
@@ -451,7 +465,7 @@ $('bAR').onclick = async () => {
       const q = ps.transform.position, M = ps.transform.matrix, viejo = mm.p[i];
       const salto = viejo ? Math.hypot(q.x - viejo[0], q.y - viejo[1], q.z - viejo[2]) : 0;
       if (vp && !vp.emulatedPosition && salto > 0.002 && salto < 0.05) { mm.p[i] = [q.x, q.y, q.z]; movio = true; } // un salto grande es un error de la cámara: se ignora
-      if (i === 0 && mm.plano) { mm.plano.p = mm.p[0].slice(); mm.plano.n = [M[4], M[5], M[6]]; }
+      if (i === 0 && mm.plano) { mm.plano.p = mm.p[0].slice(); mm.plano.n = plomo([M[4], M[5], M[6]]); }
     }));
     if (movio) { redibujar3D(); tablaSucia = true; }
     if (tablaSucia && t - ultTabla > 1000) { tablaAR(); tablaSucia = false; ultTabla = t; }
@@ -465,7 +479,7 @@ $('bAR').onclick = async () => {
     if (!punto && hits.length) {
       const pose = hits[0].getPose(ref), M = pose.transform.matrix, p = pose.transform.position;
       punto = [p.x, p.y, p.z]; ultMatriz = Array.from(M); vioSuperficie = true; hitUsado = hits[0];
-      superficie = { p: punto.slice(), n: [M[4], M[5], M[6]] }; plano = superficie;
+      superficie = { p: punto.slice(), n: plomo([M[4], M[5], M[6]]) }; plano = superficie;
       reticula.visible = true; reticula.matrix.fromArray(M); matRet.color.set(0xffffff); sinDesde = 0; $('mira').className = '';
     }
     if (!punto && hitsP.length) {
@@ -479,6 +493,29 @@ $('bAR').onclick = async () => {
       else { reticula.visible = false; $('mira').className = 'sin'; }
       if (!sinDesde) sinDesde = t;
     }
+    // 📐 Escuadra: si el lado nuevo forma casi 90° (o sigue derecho) con el anterior, se endereza exacto
+    escuadrado = false;
+    if (punto && fija && AR.escuadra && m.p.length >= 2) {
+      const n = m.plano.n, a = m.p[m.p.length - 1], b = m.p[m.p.length - 2];
+      let d = sub(a, b); d = unit(sub(d, n.map((x) => x * punt(d, n))));
+      const w = sub(punto, a), lw = Math.hypot(...w);
+      if (lw > 0.03) {
+        const pe = unit(cruz(n, d)), cs = punt(w, d) / lw;
+        if (Math.abs(cs) < Math.sin(5 * Math.PI / 180)) { const k = punt(w, pe); punto = mas(a, pe.map((x) => x * k)); escuadrado = '⟂ a escuadra'; }
+        else if (Math.abs(cs) > Math.cos(5 * Math.PI / 180)) { const k = punt(w, d); punto = mas(a, d.map((x) => x * k)); escuadrado = '— derecho'; }
+      }
+    }
+    // Mira quieta: se promedian los últimos cuadros; si la mano está firme (menos de 4 mm de vaivén), el punto marcado es ese promedio
+    if (punto) {
+      const ult = hist[hist.length - 1];
+      if (ult && dist(ult.q, punto) > 0.03) hist.length = 0;
+      hist.push({ t, q: punto.slice() }); while (hist.length && t - hist[0].t > 350) hist.shift();
+      const pr = [0, 1, 2].map((c) => hist.reduce((s2, h) => s2 + h.q[c], 0) / hist.length);
+      quieto = hist.length >= 6 && hist.every((h) => dist(h.q, pr) < 0.004);
+      if (quieto) punto = pr;
+      if (reticula.visible) reticula.matrix.setPosition(...punto);
+      $('mira').classList.toggle('ok', quieto && estable);
+    } else { hist.length = 0; quieto = false; $('mira').classList.remove('ok'); }
     // Crear el ancla del punto recién marcado, con los datos de este cuadro
     if (pedido) {
       const { m: pm, i } = pedido; pedido = null;
@@ -491,7 +528,7 @@ $('bAR').onclick = async () => {
       prom?.then((a) => { if (!viva) return; if (pm.p.length > i && AR.medidas.includes(pm)) anclas(pm)[i] = a; else soltar(a); }).catch(() => {});
     }
     if (punto && !estable) { $('vivo').textContent = 'Ubicándose… ' + Math.min(99, Math.round(recorrido / 0.3 * 100)) + ' %'; $('vivoNota').textContent = 'Mové el celular de lado a lado (unos 30 cm), apuntando a lo que vas a medir'; lineaViva.visible = false; $('bPunto').disabled = true; }
-    else if (punto) { $('bPunto').disabled = false; mostrarVivo(); if (fija) $('vivoNota').textContent += ' · 📌 misma superficie'; }
+    else if (punto) { $('bPunto').disabled = false; mostrarVivo(); if (escuadrado) $('vivoNota').textContent += ' · ' + escuadrado; else if (fija) $('vivoNota').textContent += ' · 📌 misma superficie'; if (quieto) $('vivoNota').textContent += ' · firme ✓'; }
     else $('bPunto').disabled = true;
     if (!punto) {
       $('vivo').textContent = '—'; lineaViva.visible = false;
