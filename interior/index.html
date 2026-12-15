@@ -132,7 +132,7 @@ a.volver{color:var(--ac);text-decoration:none;font-size:14px}
     <label class="note" style="display:flex;gap:8px;align-items:center;justify-content:flex-start;text-align:left;margin:6px 0">↕ Alto de techo <input id="cjAlto" type="number" inputmode="decimal" min="2" max="6" step="0.01" style="width:90px;padding:8px;border-radius:10px;border:1px solid #cfd6df;font-size:15px"> m <span id="cjAltoNota"></span></label>
     <div id="cjSvg" style="background:#fff;border-radius:10px;overflow:hidden;margin:8px 0"></div>
     <div class="note" id="cjNota"></div>
-    <div class="row"><button class="bP" id="bCj3D">🏠 Abrir en Planos 3D</button></div>
+    <div class="row"><button class="bP" id="bCj3D">🏠 Abrir en Planos 3D</button><button class="bS" id="bCj3Df">⬇ Para Planos 3D</button></div>
     <div class="row"><button class="bS" id="bCjGirar">↻ Girar</button><button class="bS" id="bCjDxf">📐 DXF (AutoCAD)</button></div>
     <div class="row"><button class="bS" id="bCjSvg">⬇ SVG</button><button class="bS" id="bCjPng">🖼️ Imagen</button></div>
     <div class="row"><button class="bS" id="bCjJson">💾 Guardar</button><label class="bS" style="justify-content:center;border-radius:12px;padding:14px;font-weight:700;margin:0;cursor:pointer;text-align:center">📂 Abrir completo<input id="fCjAbrir" type="file" accept=".json,application/json" hidden></label><button class="bD" id="bCjBor">Borrar todo</button></div>
@@ -145,7 +145,7 @@ a.volver{color:var(--ac);text-decoration:none;font-size:14px}
     <label class="note" style="display:flex;gap:8px;align-items:center;justify-content:flex-start;text-align:left;margin:6px 0"><input type="checkbox" id="plEsc" checked> 📐 Escuadra: enderezar a 90° las paredes que están casi a escuadra</label>
     <div id="plTabla"></div>
     <label class="note" style="display:flex;gap:8px;align-items:center;justify-content:flex-start;text-align:left;margin:6px 0">↕ Alto de techo <input id="plAlto" type="number" inputmode="decimal" min="2" max="6" step="0.01" style="width:90px;padding:8px;border-radius:10px;border:1px solid #cfd6df;font-size:15px"> m <span id="plAltoNota"></span></label>
-    <div class="row"><button class="bP" id="bPl3D">🏠 Abrir en Planos 3D</button></div>
+    <div class="row"><button class="bP" id="bPl3D">🏠 Abrir en Planos 3D</button><button class="bS" id="bPl3Df">⬇ Para Planos 3D</button></div>
     <div class="row"><button class="bS" id="bPlDxf">📐 DXF (AutoCAD)</button><button class="bS" id="bPlSvg">⬇ SVG</button><button class="bS" id="bPlPng">🖼️ Imagen</button><button class="bS" id="bPlJson">💾 Guardar</button></div>
     <div class="row"><button class="bS" id="bPlCop">📋 Copiar medidas</button><button class="bD" id="bPlBor">Borrar</button></div>
     <div class="row" style="align-items:center"><input id="plNombre" placeholder="Nombre del ambiente (ej.: Cocina)" style="flex:1;min-width:0;padding:12px;border-radius:12px;border:1px solid #cfd6df;font-size:15px"><button class="bP" id="bPlSumar" style="flex:0 0 auto">➕ Sumar al plano completo</button></div>
@@ -741,6 +741,20 @@ function abrir3D(conj, nombre, giro, alto) {
   try { localStorage.setItem('cinta-planos3d', JSON.stringify({ nombre, fecha: Date.now(), superficie: conj.area, data })); } catch { return 'No se pudo guardar el plano en este celular.'; }
   location.href = '../../financo-planos/#cinta'; return '';
 }
+// Archivo para abrir en cualquier Planos 3D (DOMino Inmobiliaria u otra dirección): «Abrir plano medido con Cinta»
+function bajar3D(conj, nombre, giro, alto) {
+  let data; try { data = aPlanos3D(conj, { giro, alto }); } catch { return 'No se pudo convertir el plano.'; }
+  if (!data.walls.length) return 'El plano no tiene paredes para pasar.';
+  bajar('planos3d-' + (nombre || 'plano').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() + '.json', new Blob([JSON.stringify({ app: 'domino-planos3d', version: 1, origen: 'cinta-interior', nombre, fecha: new Date().toISOString(), superficie: conj.area, ...data })], { type: 'application/json' }));
+  return '';
+}
+$('bCj3Df').onclick = () => { if (!CJ.conj || !CJ.ambs.length) { $('cjNota').textContent = 'Sumá al menos un ambiente.'; return; } const e = bajar3D(CJ.conj, 'Plano completo', CJ.giro, CJ.altoUsar); if (e) $('cjNota').textContent = e; };
+$('bPl3Df').onclick = () => {
+  if (!PL.datos || !PL.datos.segs) { $('plEstado').textContent = 'Este plano es de la versión anterior: medilo de nuevo con 📍 Esquinas.'; return; }
+  let a; try { a = prepararAmbiente($('plNombre').value.trim() || 'Ambiente', datosEsquinas(PL.datos)); } catch { a = null; }
+  if (!a || a.area < 0.3) { $('plEstado').textContent = 'Cerrá el plano (⟲ Cerrar plano) antes de pasarlo a 3D.'; return; }
+  const e = bajar3D(armarConjunto([a], []), a.nombre, 0, PL.datos.alto || null); if (e) $('plEstado').textContent = e;
+};
 $('bCj3D').onclick = () => { if (!CJ.conj || !CJ.ambs.length) { $('cjNota').textContent = 'Sumá al menos un ambiente.'; return; } const e = abrir3D(CJ.conj, 'Plano completo (' + CJ.ambs.length + ' ambientes)', CJ.giro, CJ.altoUsar); if (e) $('cjNota').textContent = e; };
 $('bPl3D').onclick = () => {
   if (!PL.datos || !PL.datos.segs) { $('plEstado').textContent = 'Este plano es de la versión anterior: medilo de nuevo con 📍 Esquinas.'; return; }
