@@ -313,9 +313,19 @@ export function armarPorEsquinas(segs, { cerrar: pedirCierre = false, cierreCurv
     for (let i = 0; i < S.length; i++) V[i + 1] = [V[i][0] + S[i].v[0], V[i][1] + S[i].v[1]];
   }
   if (recto) for (let i = 0; i < S.length; i++) { if (S[i].cierre && !vc && i === S.length - 1) S[i].v = [V[0][0] - V[i][0], V[0][1] - V[i][1]]; V[i + 1] = [V[i][0] + S[i].v[0], V[i][1] + S[i].v[1]]; }
+  // Replanteo cerrado: la diferencia de cierre se reparte como en obra, alargando o acortando las paredes en su propia
+  // dirección (la diferencia en x entre las paredes que van en x, la de y entre las que van en y). Así todo sigue a 90°.
+  let errorRecto = null;
+  if (recto && cerrado && !cierreCurvo && vc) {
+    const n = S.length, ex = V[n][0] - V[0][0], ey = V[n][1] - V[0][1];
+    const sx = S.reduce((t, q) => t + Math.abs(q.v[0]), 0), sy = S.reduce((t, q) => t + Math.abs(q.v[1]), 0);
+    errorRecto = Math.hypot(ex, ey);
+    S.forEach((q) => { q.v = [q.v[0] - (sx ? ex * Math.abs(q.v[0]) / sx : 0), q.v[1] - (sy ? ey * Math.abs(q.v[1]) / sy : 0)]; });
+    for (let i = 0; i < n; i++) V[i + 1] = [V[i][0] + S[i].v[0], V[i][1] + S[i].v[1]];
+  }
   // cierre: la diferencia entre donde termina y donde empezó se reparte a lo largo del recorrido
   const largos = S.map((s) => Math.hypot(...s.v)), total = largos.reduce((a, b) => a + b, 0) || 1;
-  const errorCierre = cerrado ? Math.hypot(V[S.length][0] - V[0][0], V[S.length][1] - V[0][1]) : 0;
+  const errorCierre = errorRecto !== null ? errorRecto : cerrado ? Math.hypot(V[S.length][0] - V[0][0], V[S.length][1] - V[0][1]) : 0;
   const corr = (q, l) => cerrado ? [q[0] - (V[S.length][0] - V[0][0]) * l / total, q[1] - (V[S.length][1] - V[0][1]) * l / total] : q;
   const W = []; let acum = 0;
   const piezas = [], contorno = [];

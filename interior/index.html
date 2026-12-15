@@ -268,7 +268,7 @@ Con foto, la medida es correcta solo sobre el mismo plano que la referencia y co
   <div class="abajoT"><button class="bS" id="tDeshacer">↶ Deshacer</button><button class="bS" id="tCurva">〰️ Curva</button><button class="bP" id="tTrazar">📍 Primera esquina</button></div>
 </div>
 
-<footer>Cinta Digital <span style="opacity:.6">· versión 15/12 20:50</span> · Desarrollado por <a href="https://thedomstudioweb.github.io/">The DOM Studio Web</a></footer>
+<footer>Cinta Digital <span style="opacity:.6">· versión 15/12 21:05</span> · Desarrollado por <a href="https://thedomstudioweb.github.io/">The DOM Studio Web</a></footer>
 
 <script type="module">
 // ── Utilidades ──
@@ -957,7 +957,7 @@ function cjCargar(j) {
 try { const j = JSON.parse(localStorage.getItem('cinta_conjunto') || 'null'); if (j) cjCargar(j); } catch {}
 // El último plano medido queda guardado en el celular: si se cierra la app, se vuelve a ver al abrirla
 try { const u = JSON.parse(localStorage.getItem('cinta_ultimo_plano') || 'null'); if (u && u.datos) mostrarPlano(u.datos, u.titulo || 'Plano'); } catch {}
-const datosEsquinas = (j) => ({ modo: 'esquinas', segs: j.segs, vc: j.vc || null, cerrar: true, cierreCurvo: !!j.cierreCurvo, aberturas: j.aberturas || [], ...(j.alto > 0 ? { alto: j.alto } : {}) });
+const datosEsquinas = (j) => ({ modo: 'esquinas', segs: j.segs, vc: j.vc || null, cerrar: true, cierreCurvo: !!j.cierreCurvo, aberturas: j.aberturas || [], ...(j.alto > 0 ? { alto: j.alto } : {}), ...(j.angulos ? { angulos: j.angulos } : {}), ...(j.ajustes ? { ajustes: j.ajustes } : {}) }); // ángulos y ajustes del replanteo viajan con el plano
 function cjSumar(nombre, datos) {
   if (!datos || !Array.isArray(datos.segs) || datos.segs.length < 2) return 'Ese plano no tiene esquinas suficientes.';
   let a; try { a = prepararAmbiente(nombre, datosEsquinas(datos)); } catch { return 'No se pudo leer ese plano.'; }

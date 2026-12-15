@@ -10,20 +10,33 @@ const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const areaSig = (c) => { let s = 0; for (let i = 0; i < c.length; i++) { const a = c[i], b = c[(i + 1) % c.length]; s += a[0] * b[1] - b[0] * a[1]; } return s / 2; };
 function dentro(q, c) { let r = false; for (let i = 0, j = c.length - 1; i < c.length; j = i++) { const a = c[i], b = c[j]; if ((a[1] > q[1]) !== (b[1] > q[1]) && q[0] < (b[0] - a[0]) * (q[1] - a[1]) / (b[1] - a[1]) + a[0]) r = !r; } return r; }
 
-// Contorno corrido hacia afuera (los vértices casi alineados se sacan antes, para no generar ingletes raros)
+// Contorno corrido hacia afuera: cada pared se corre k hacia afuera y las esquinas son el cruce de las paredes vecinas.
+// Si una pared queda dada vuelta (un nicho o una ranura más angosta que el espesor), se saca y se vuelven a cruzar sus
+// vecinas, así no aparecen paredes que van y vuelven en diagonal.
 function correr(c0, k) {
   const c = c0.filter((q, i) => d(q, c0[(i + 1) % c0.length]) > 0.01);
-  const s = areaSig(c) > 0 ? 1 : -1, n = c.length, out = [];
-  for (let i = 0; i < n; i++) {
-    const p = c[(i - 1 + n) % n], q = c[i], r = c[(i + 1) % n];
-    const u1 = [(q[0] - p[0]) / d(p, q), (q[1] - p[1]) / d(p, q)], u2 = [(r[0] - q[0]) / d(q, r), (r[1] - q[1]) / d(q, r)];
-    const n1 = [u1[1] * s, -u1[0] * s], n2 = [u2[1] * s, -u2[0] * s]; // normal hacia afuera
-    const m = [n1[0] + n2[0], n1[1] + n2[1]], L = Math.hypot(...m), cos = (n1[0] * n2[0] + n1[1] * n2[1]);
-    if (L < 1e-6 || cos < -0.9) { out.push([q[0] + n1[0] * k, q[1] + n1[1] * k]); continue; }
-    const f = k / ((m[0] / L) * n1[0] + (m[1] / L) * n1[1]);
-    out.push([q[0] + m[0] / L * f, q[1] + m[1] / L * f]);
+  const s = areaSig(c) > 0 ? 1 : -1;
+  let L = c.map((q, i) => { const r = c[(i + 1) % c.length], l = d(q, r), u = [(r[0] - q[0]) / l, (r[1] - q[1]) / l], n = [u[1] * s, -u[0] * s]; return { p: [q[0] + n[0] * k, q[1] + n[1] * k], u }; });
+  const par = (A, B) => Math.abs(A.u[0] * B.u[1] - A.u[1] * B.u[0]) < 0.05;
+  // unión entre la pared A y la siguiente B: [fin de A, comienzo de B] (iguales si se cruzan; si son paralelas con un
+  // escalón, el escalón queda como una pared corta a 90°)
+  const union = (A, B) => {
+    if (!par(A, B)) { const den = A.u[0] * B.u[1] - A.u[1] * B.u[0], t = ((B.p[0] - A.p[0]) * B.u[1] - (B.p[1] - A.p[1]) * B.u[0]) / den, x = [A.p[0] + A.u[0] * t, A.p[1] + A.u[1] * t]; return [x, x]; }
+    const t = (B.p[0] - A.p[0]) * A.u[0] + (B.p[1] - A.p[1]) * A.u[1], fA = [A.p[0] + A.u[0] * t, A.p[1] + A.u[1] * t];
+    return [fA, B.p];
+  };
+  const tramos = () => { const n = L.length, U = L.map((_, i) => union(L[i], L[(i + 1) % n])); return L.map((l, i) => ({ a: U[(i - 1 + n) % n][1], b: U[i][0], l })); };
+  for (let vuelta = 0; vuelta < 30 && L.length > 3; vuelta++) {
+    const T = tramos(), mal = T.findIndex((t) => (t.b[0] - t.a[0]) * t.l.u[0] + (t.b[1] - t.a[1]) * t.l.u[1] < 0.005);
+    if (mal < 0) break;
+    L.splice(mal, 1);
+    // si las dos vecinas quedan enfrentadas (ranura más angosta que la pared), la ranura se rellena: se sacan las dos
+    const m2 = L.length, ia = (mal - 1 + m2) % m2, ib = mal % m2, A = L[ia], B = L[ib];
+    if (m2 > 4 && par(A, B) && A.u[0] * B.u[0] + A.u[1] * B.u[1] < 0) [ia, ib].sort((x, y) => y - x).forEach((x) => L.splice(x, 1));
   }
-  return out;
+  const out = []; tramos().forEach((t) => { if (!out.length || d(out[out.length - 1], t.a) > 0.005) out.push(t.a); out.push(t.b); });
+  if (out.length > 1 && d(out[0], out[out.length - 1]) < 0.005) out.pop();
+  return out.filter((q, i) => d(q, out[(i + 1) % out.length]) > 0.005);
 }
 
 export function aPlanos3D(conj, { giro = 0, alto = null } = {}) {
