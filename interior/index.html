@@ -415,29 +415,39 @@ $('bAR').onclick = async () => {
   let viva = true; // con la sesión terminada no se tocan las anclas: Chrome las libera solo (borrarlas después hacía caer la página)
   const soltar = (a) => { if (!viva) return; try { a?.delete?.(); } catch {} };
   let tablaSucia = false, ultTabla = 0;
-  // 📏 Regla: marcas sobre cada lado, como una cinta (cada 1 cm si el lado es corto, cada 5 y 10 cm, y una marca grande por metro)
-  const matRegla = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 });
-  function marcasRegla(a, b, n) {
-    const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(...d); if (L < 0.02) return [];
+  // 📏 Regla: una cinta amarilla apoyada sobre la superficie medida, con marcas oscuras como una cinta métrica
+  //    (cada 1 cm si el lado es corto, cada 5 cm si es largo; medianas cada 10 cm y grandes cada metro)
+  const matCinta = new THREE.MeshBasicMaterial({ color: 0xf5b301, transparent: true, opacity: 0.88, side: THREE.DoubleSide, depthTest: false });
+  const matRegla = new THREE.LineBasicMaterial({ color: 0x1f2a37, depthTest: false });
+  const ANCHO = 0.025; // ancho de la cinta (m)
+  function ejes(a, b, n) {
+    const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(...d); if (L < 0.02) return null;
     const u = d.map((x) => x / L); let nn = n || [0, 1, 0];
-    let p = [u[1] * nn[2] - u[2] * nn[1], u[2] * nn[0] - u[0] * nn[2], u[0] * nn[1] - u[1] * nn[0]], lp = Math.hypot(...p);
-    if (lp < 0.2) { nn = Math.abs(u[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]; p = [u[1] * nn[2] - u[2] * nn[1], u[2] * nn[0] - u[0] * nn[2], u[0] * nn[1] - u[1] * nn[0]]; lp = Math.hypot(...p); }
-    p = p.map((x) => x / lp);
-    const out = [], paso = L <= 1.5 ? 0.01 : 0.05;
-    for (let k = 0; k * paso <= L + 1e-6; k++) {
-      const t = Math.round(k * paso * 100), largo = t % 100 === 0 ? 0.03 : t % 10 === 0 ? 0.018 : t % 5 === 0 ? 0.011 : 0.006;
-      const q = [a[0] + u[0] * k * paso, a[1] + u[1] * k * paso, a[2] + u[2] * k * paso];
-      out.push(new THREE.Vector3(...q), new THREE.Vector3(q[0] + p[0] * largo, q[1] + p[1] * largo, q[2] + p[2] * largo));
-    }
-    return out;
+    const cr = (v, w) => [v[1] * w[2] - v[2] * w[1], v[2] * w[0] - v[0] * w[2], v[0] * w[1] - v[1] * w[0]];
+    let p = cr(u, nn), lp = Math.hypot(...p);
+    if (lp < 0.2) { nn = Math.abs(u[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]; p = cr(u, nn); lp = Math.hypot(...p); }
+    p = p.map((x) => x / lp); const nz = cr(p, u); // normal real de la cinta (para separarla 2 mm de la superficie)
+    return { u, p, L, nz };
   }
-  const reglaViva = new THREE.LineSegments(new THREE.BufferGeometry(), matRegla); reglaViva.visible = false; escena.add(reglaViva);
+  function cinta(a, b, n) {
+    const E = ejes(a, b, n); if (!E) return null;
+    const { u, p, L, nz } = E, h = ANCHO / 2, o = (q, s, t) => new THREE.Vector3(q[0] + p[0] * s + nz[0] * 0.002 + u[0] * t, q[1] + p[1] * s + nz[1] * 0.002 + u[1] * t, q[2] + p[2] * s + nz[2] * 0.002 + u[2] * t);
+    const g = new THREE.BufferGeometry().setFromPoints([o(a, -h, 0), o(a, h, 0), o(a, h, L), o(a, -h, 0), o(a, h, L), o(a, -h, L)]);
+    const marcas = [], paso = L <= 1.5 ? 0.01 : 0.05;
+    for (let k = 0; k * paso <= L + 1e-6; k++) {
+      const t = Math.round(k * paso * 100), largo = t % 100 === 0 ? ANCHO : t % 10 === 0 ? ANCHO * 0.75 : t % 5 === 0 ? ANCHO * 0.5 : ANCHO * 0.3;
+      marcas.push(o(a, -h, k * paso), o(a, -h + largo, k * paso));
+    }
+    const grp = new THREE.Group(); grp.add(new THREE.Mesh(g, matCinta)); grp.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(marcas), matRegla)); grp.renderOrder = 2;
+    return grp;
+  }
+  const reglaViva = new THREE.Group(); reglaViva.visible = false; escena.add(reglaViva);
   function redibujar3D() {
     grupo.clear();
     AR.medidas.forEach((m) => {
       m.p.forEach((q) => { const s = new THREE.Mesh(geoPunto, matPunto); s.position.set(...q); grupo.add(s); });
       if (m.p.length > 1) { const pts = m.p.map((q) => new THREE.Vector3(...q)); if (m.cerrada) pts.push(pts[0]); grupo.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), matLinea));
-        if (AR.regla !== false) { const n = m.plano ? m.plano.n : null, M = []; for (let i = 1; i < pts.length; i++) M.push(...marcasRegla(pts[i - 1].toArray(), pts[i].toArray(), n)); if (M.length) grupo.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(M), matRegla)); } }
+        if (AR.regla !== false) { const n = m.plano ? m.plano.n : null; for (let i = 1; i < pts.length; i++) { const c = cinta(pts[i - 1].toArray(), pts[i].toArray(), n); if (c) grupo.add(c); } } }
     });
     const m = actual(); $('bTotal').disabled = m.p.length < 2; $('bTotal').textContent = m.p.length > 1 ? 'Σ ' + cm(largo(m)) : 'Σ —';
   }
@@ -519,7 +529,7 @@ $('bAR').onclick = async () => {
   const mostrarVivo = () => {
     const m = actual(), ult = m.cerrada ? null : m.p[m.p.length - 1];
     if (ult) { $('vivo').textContent = cm(dist(ult, punto)); $('vivoNota').textContent = estimado ? 'aprox. · sobre la superficie recordada' : 'desde el último punto'; lineaViva.visible = true; lineaViva.geometry.setFromPoints([new THREE.Vector3(...ult), new THREE.Vector3(...punto)]); lineaViva.computeLineDistances();
-      if (AR.regla !== false) { reglaViva.visible = true; reglaViva.geometry.dispose(); reglaViva.geometry = new THREE.BufferGeometry().setFromPoints(marcasRegla(ult, punto, actual().plano ? actual().plano.n : null)); } else reglaViva.visible = false; }
+      if (AR.regla !== false) { reglaViva.children.forEach((c) => c.children.forEach((x) => x.geometry.dispose())); reglaViva.clear(); const c = cinta(ult, punto, actual().plano ? actual().plano.n : null); if (c) reglaViva.add(c); reglaViva.visible = true; } else reglaViva.visible = false; }
     else { reglaViva.visible = false; $('vivo').textContent = estimado ? 'Aprox.' : 'Listo'; $('vivoNota').textContent = estimado ? 'Superficie recordada: podés marcar, mejor cerca de un detalle' : 'Apuntá al primer extremo y tocá + Punto'; lineaViva.visible = false; }
   };
   // Rayo de la mira (centro de la pantalla) cortado con un plano

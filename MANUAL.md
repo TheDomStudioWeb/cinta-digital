@@ -141,3 +141,4 @@ Marcar 9 m con la cinta (3 tramos de 3 m), caminarlos normal y contar pasos. Lar
 
 ## Regla dibujada en Medir (15/12/2026)
 - Cada lado medido muestra marcas de regla sobre la cámara, como una cinta: cada 1 cm en lados de hasta 1,5 m (cada 5 cm en los más largos), marcas medianas cada 10 cm y grandes cada metro. Las marcas quedan apoyadas sobre la superficie medida (en una pared, sobre la pared). También en la línea viva mientras se mide.
+- **Regla como cinta (ajuste del 15/12/2026):** las marcas solas se veían poco; ahora cada lado medido se dibuja como una cinta amarilla de 2,5 cm apoyada sobre la superficie, con las marcas oscuras encima, siempre visible por delante de lo que hay atrás.
