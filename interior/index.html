@@ -68,6 +68,7 @@ a.volver{color:var(--ac);text-decoration:none;font-size:14px}
 #capaT .abajoT{position:absolute;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:1fr 1fr 1.6fr;gap:8px;pointer-events:auto}
 #tCurva.on,#tTecho.on{background:#4aa3ff;color:#06121f}
 #tMira.ok{border-color:#3ddc84}
+#tModo{position:absolute;left:12px;top:calc(110px + env(safe-area-inset-top,0px));min-height:44px;padding:6px 12px;font-size:14px;font-weight:700;border-radius:22px;background:rgba(42,51,64,.92);color:#fff;pointer-events:auto}#tModo.alt{background:#f5b301;color:#111}
 #tMira::before,#tMira::after{content:"";position:absolute;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.45)}#tMira::before{left:50%;top:-9px;bottom:-9px;width:1px;margin-left:-.5px}#tMira::after{top:50%;left:-9px;right:-9px;height:1px;margin-top:-.5px}#tMira.ok::before,#tMira.ok::after{background:#3ddc84}
 #capaT .abajoT button{min-height:56px;font-size:16px}
 .bPausa{background:#c62828;color:#fff}
@@ -137,7 +138,7 @@ b.onclick=async()=>{if(!ev){nota.textContent='Abrí el menú del navegador (⋮)
     5. Puertas y ventanas: apuntá a un lado, tocá <b>🚪 Puerta</b> (o <b>🪟 Ventana</b>), apuntá al otro lado y tocá de nuevo.<br>
     🪟 <b>Ventana</b>: marcá un lado y el otro; después apuntá al <b>borde de abajo</b> de la ventana y tocá <b>📍 Fijar antepecho</b> (o «Saltar antepecho»). En 3D la ventana sale a esa altura.<br>
     ↕ <b>Techo</b>: después de marcar al menos dos esquinas, alejate de esa pared (2 o 3 m), tocá ↕ Techo y apuntá a su <b>línea de arriba</b>, donde toca el techo, <b>sin mirar el techo</b> (el techo liso hace perder la ubicación). Cuando el número se quede quieto, tocá <b>📍 Fijar alto</b>. Pasa a Planos 3D como alto de las paredes.<br>
-    ⬆ <b>Por el techo</b>: con el alto ya fijado, si apuntás hacia arriba la mira va a la línea donde la pared toca el techo y la baja a plomo al piso. Sirve cuando los muebles tapan las esquinas de abajo (cocina, placares). Cuidá que el techo esté a la misma altura en todo el ambiente (sin vigas ni cielorrasos bajos).<br>
+    🎯 <b>Mira</b> (botón arriba a la izquierda): <b>piso</b> (normal, la esquina donde la pared toca el piso), <b>mueble</b> (la esquina donde la pared toca la mesada, o la arista de la pared por encima de la heladera; se baja a plomo) o <b>techo</b> (con el alto ya fijado, la esquina donde la pared toca el techo; se baja a plomo). Se puede cambiar en cada esquina. En techo, apuntá al rincón con las paredes a la vista: el techo liso solo hace perder la ubicación.<br>
     6. Con la última esquina marcada, tocá <b>⟲ Cerrar plano</b> (une con la primera) y <b>Terminar</b>.</div>
   </div>
   <div class="row"><button class="bP" id="bPlano">▶ Empezar</button></div>
@@ -258,7 +259,7 @@ Con foto, la medida es correcta solo sobre el mismo plano que la referencia y co
 
 <div id="capaT"><div id="tMira" class="sin"></div>
   <div class="arriba"><div class="pill"><div id="tVivo" style="font-size:20px;font-weight:800;color:var(--ac)">Buscando el piso…</div><div id="tNota">Mové el celular despacio apuntando al piso</div></div><button class="pill bS" id="tSalir" style="min-height:44px">✕ Terminar</button></div>
-  <canvas id="tMini"></canvas>
+  <canvas id="tMini"></canvas><button id="tModo">🎯 Mira: piso</button>
   <div class="fila2"><button id="tPuerta">🚪 Puerta</button><button id="tVentana">🪟 Ventana</button><button id="tTecho">↕ Techo</button><button id="tCerrar">⟲ Cerrar plano</button></div>
   <div class="abajoT"><button class="bS" id="tDeshacer">↶ Deshacer</button><button class="bS" id="tCurva">〰️ Curva</button><button class="bP" id="tTrazar">📍 Primera esquina</button></div>
 </div>

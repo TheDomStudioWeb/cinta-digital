@@ -39,7 +39,7 @@ export async function iniciarTrazado({ THREE, onFin, onError }) {
   }
 
   // ── Estado ──
-  const S = { esq: [], segs: [], aberturas: [], acciones: [], curva: null, pend: null, cerrar: false, vc: null, perdido: false, retomar: 0, rot: 0, base: 0, techo: false, alto: null, antep: null };
+  const S = { esq: [], segs: [], aberturas: [], acciones: [], curva: null, pend: null, cerrar: false, vc: null, perdido: false, retomar: 0, rot: 0, base: 0, techo: false, alto: null, antep: null, modo: 'piso' };
   // rot: giro (radianes) que se aplica a todo lo medido después de retomar, para que siga alineado con lo anterior.
   // base: primera esquina medida en el marco actual de la cámara (las anteriores quedaron en el marco viejo).
   const rot = (q, a) => [q[0] * Math.cos(a) - q[1] * Math.sin(a), q[0] * Math.sin(a) + q[1] * Math.cos(a)];
@@ -59,6 +59,8 @@ export async function iniciarTrazado({ THREE, onFin, onError }) {
     const n = S.esq.length;
     $('tTecho').textContent = S.techo ? '✕ Cancelar techo' : S.alto ? '↕ Techo ' + S.alto.toFixed(2).replace('.', ',') : '↕ Techo';
     $('tTecho').classList.toggle('on', S.techo);
+    $('tModo').textContent = S.modo === 'techo' ? '⬆ Mira: techo' : S.modo === 'mueble' ? '🗄 Mira: mueble' : '🎯 Mira: piso';
+    $('tModo').classList.toggle('alt', S.modo !== 'piso');
     $('tTrazar').textContent = S.antep !== null ? '📍 Fijar antepecho' : S.techo ? '📍 Fijar alto' : !n ? '📍 Primera esquina' : S.retomar === 1 ? '📍 Retomar en la última esquina' : S.retomar === 2 ? '📍 Punto sobre la última pared' : S.curva ? '📍 Fin de la curva' : '📍 Esquina';
     $('tCurva').textContent = S.curva ? '✕ Cancelar curva' : '〰️ Curva';
     $('tCurva').classList.toggle('on', !!S.curva);
@@ -98,8 +100,13 @@ export async function iniciarTrazado({ THREE, onFin, onError }) {
       if (S.curva) { S.segs.push({ tipo: 'curva', v, m: S.curva.m }); S.curva = null; }
       else S.segs.push({ tipo: 'recta', v });
     }
-    S.esq.push({ raw: q, a: null, M: null }); pedirAncla = S.esq.length - 1;
+    S.esq.push({ raw: q, a: null, M: null, f: fuenteMira || 'piso' }); pedirAncla = S.esq.length - 1;
     S.acciones.push('esq'); vib(20); botones(); redibujar();
+  };
+  $('tModo').onclick = () => {
+    S.modo = S.modo === 'piso' ? 'mueble' : S.modo === 'mueble' ? 'techo' : 'piso';
+    if (S.modo === 'techo' && !S.alto) { S.modo = 'piso'; estado('Primero el alto', 'Para marcar por el techo, fijá antes el alto con ↕ Techo'); }
+    hist.length = 0; vib(15); botones();
   };
   $('tCurva').onclick = () => {
     if (S.cerrar) return;
@@ -199,6 +206,7 @@ export async function iniciarTrazado({ THREE, onFin, onError }) {
     if (!frame || !viva) return;
     const ref = renderer.xr.getReferenceSpace(), vp = frame.getViewerPose(ref);
     if (!vp || vp.emulatedPosition) {
+      if (!S.perdido) S.perdidas = (S.perdidas || 0) + 1;
       S.perdido = true; quieto = false; hist.length = 0;
       // Al perder la ubicación, el celular puede reubicarse corrido o girado: hay que volver a tomar la última esquina
       if (S.esq.length && !S.cerrar && !S.retomar) { S.retomar = 1; S.curva = null; S.pend = null; botones(); }
@@ -265,24 +273,24 @@ export async function iniciarTrazado({ THREE, onFin, onError }) {
     if (piso !== null) {
       const o = [M[12], M[13], M[14]], dd = [-M[8], -M[9], -M[10]];
       if (dd[1] < -0.12) { const tt = (piso - o[1]) / dd[1]; if (tt > 0.15 && tt < 10) { punto = [o[0] + dd[0] * tt, piso, o[2] + dd[2] * tt]; sobrePiso = true; } }
-      // Por el techo: con el alto ya fijado (↕ Techo), mirando hacia arriba la línea de la cámara se corta con el plano
-      // del techo y el punto se baja a plomo al piso. La línea pared-techo casi nunca está tapada por muebles.
-      else if (S.alto && !S.techo && S.antep === null && dd[1] > 0.12) {
-        const yT = piso + S.alto, tt = (yT - o[1]) / dd[1];
-        if (tt > 0.3 && tt < 10) { punto = [o[0] + dd[0] * tt, piso, o[2] + dd[2] * tt]; sobrePiso = true; fuenteMira = 'techo'; puntoVisto = [punto[0], yT - 0.01, punto[2]]; }
-      }
-      // Si antes del piso la línea de la cámara choca con una mesada o con una pared, ese punto del piso está tapado:
-      // marcar ahí daría una esquina corrida hacia atrás (con la mira a 90 cm de altura, el error pasa del metro).
-      // Entonces se usa el punto de la mesada o de la pared, bajado a plomo al piso: la esquina de la pared sobre la
-      // mesada o la arista de la pared encima de la heladera está en el mismo lugar del plano que la esquina del piso.
-      if (hits.length) {
-        const H = hits[0].getPose(ref).transform.matrix, hp = [H[12], H[13], H[14]], dh = Math.hypot(hp[0] - o[0], hp[1] - o[1], hp[2] - o[2]);
-        const ttPiso = sobrePiso ? (piso - o[1]) / dd[1] : Infinity;
-        const pared = Math.abs(H[5]) < 0.35 && hp[1] > piso + 0.05, mesada = H[5] > 0.95 && hp[1] > piso + 0.25;
-        if ((pared || mesada) && dh < ttPiso - 0.1 && dh < 8) { punto = [hp[0], piso, hp[2]]; sobrePiso = true; fuenteMira = pared ? 'pared' : 'mesada'; }
+      if (S.modo === 'techo' && S.alto && !S.techo && S.antep === null) {
+        // Por el techo: la línea de la cámara cortada con el plano del techo (piso + alto), bajada a plomo al piso.
+        punto = null; sobrePiso = false;
+        if (dd[1] > 0.08) { const yT = piso + S.alto, tt = (yT - o[1]) / dd[1]; if (tt > 0.3 && tt < 10) { punto = [o[0] + dd[0] * tt, piso, o[2] + dd[2] * tt]; sobrePiso = true; fuenteMira = 'techo'; puntoVisto = [punto[0], yT - 0.01, punto[2]]; } }
+      } else if (S.modo === 'mueble' && !S.techo && S.antep === null) {
+        // Sobre un mueble: solo el punto que la cámara toca de verdad (mesada o pared por encima del mueble), bajado a plomo.
+        // No se usa el piso: si no hay superficie, no hay mira (mejor nada que una esquina inventada).
+        punto = null; sobrePiso = false;
+        if (hits.length) {
+          const H = hits[0].getPose(ref).transform.matrix, hp = [H[12], H[13], H[14]];
+          const pared = Math.abs(H[5]) < 0.35 && hp[1] > piso + 0.6, mesada = H[5] > 0.9 && hp[1] > piso + 0.4 && hp[1] < piso + 1.4;
+          if (pared || mesada) { punto = [hp[0], piso, hp[2]]; sobrePiso = true; fuenteMira = pared ? 'pared' : 'mesada'; puntoVisto = hp; }
+        }
       }
     }
-    if (!punto && hits.length) { const p = hits[0].getPose(ref).transform.position; punto = [p.x, p.y, p.z]; }
+    const modoEsp = (S.modo === 'techo' && S.alto || S.modo === 'mueble') && !S.techo && S.antep === null;
+    if (modoEsp) { /* en mueble o techo no hay mira de repuesto: solo el punto bajado a plomo */ }
+    else if (!punto && hits.length) { const p = hits[0].getPose(ref).transform.position; punto = [p.x, p.y, p.z]; }
     else if (!punto && hitsP.length) { const p = hitsP[0].getPose(ref).transform.position; punto = [p.x, p.y, p.z]; }
     // Mano firme: promedio del último tercio de segundo si el vaivén es menor a 5 mm
     if (punto) {
@@ -290,7 +298,7 @@ export async function iniciarTrazado({ THREE, onFin, onError }) {
       hist.push({ t, q: punto.slice() }); while (hist.length && t - hist[0].t > 350) hist.shift();
       const pr = [0, 1, 2].map((c) => hist.reduce((s, h) => s + h.q[c], 0) / hist.length);
       quieto = hist.length >= 6 && hist.every((h) => d2(h.q, pr) < 0.005); if (quieto) punto = pr;
-      reticula.visible = true; reticula.matrix.identity(); if (puntoVisto) { reticula.matrix.makeRotationX(Math.PI); reticula.matrix.setPosition(puntoVisto[0], puntoVisto[1], puntoVisto[2]); } else reticula.matrix.setPosition(punto[0], punto[1] + 0.003, punto[2]);
+      reticula.visible = true; reticula.matrix.identity(); if (puntoVisto) { if (fuenteMira === 'techo') reticula.matrix.makeRotationX(Math.PI); else if (fuenteMira === 'pared') reticula.matrix.makeRotationX(Math.PI / 2); reticula.matrix.setPosition(puntoVisto[0], puntoVisto[1], puntoVisto[2]); } else reticula.matrix.setPosition(punto[0], punto[1] + 0.003, punto[2]);
       matRet.color.set(quieto ? 0x3ddc84 : 0xffffff);
     } else { hist.length = 0; quieto = false; reticula.visible = false; }
     $('tMira').className = !punto ? 'sin' : quieto && listo ? 'ok' : sobrePiso ? '' : 'est';
@@ -322,7 +330,7 @@ export async function iniciarTrazado({ THREE, onFin, onError }) {
     else if (!n) estado(punto ? 'Listo' : 'Buscando el piso…', punto ? (fuenteMira === 'techo' ? 'Mira en el techo: apuntá a la esquina de arriba, donde las paredes tocan el techo, y tocá 📍 Primera esquina' : 'Apuntá a una esquina, donde la pared toca el piso (o, con el alto fijado, donde toca el techo), y tocá 📍 Primera esquina') : 'Mové el celular apuntando al piso');
     else if (S.curva) { let L = 0; const mm = S.curva.m; for (let i = 1; i < mm.length; i++) L += Math.hypot(mm[i][0] - mm[i - 1][0], mm[i][1] - mm[i - 1][1]); estado('Curva · ' + fm(L), 'Seguí la base de la pared curva con la mira y tocá 📍 al llegar a la esquina'); }
     else if (punto) { const a = ultima(); estado('Pared ' + n + ' · ' + fm(d2(a, punto)), (quieto ? 'firme ✓ · ' : '') + (fuenteMira === 'techo' ? 'Mira en el techo (se baja a plomo al piso) · ' : fuenteMira === 'mesada' ? 'Mira sobre la mesada (se baja a plomo al piso) · ' : fuenteMira === 'pared' ? 'Mira sobre la pared (se baja a plomo al piso) · ' : '') + 'Apuntá a la próxima esquina y tocá 📍. Si la pared es curva, tocá 〰️ Curva antes de recorrerla'); }
-    else estado('—', 'Apuntá al piso');
+    else estado('—', S.modo === 'mueble' ? 'Mira: mueble · apuntá a la mesada o a la pared por encima del mueble' : S.modo === 'techo' ? 'Mira: techo · apuntá al rincón donde las paredes tocan el techo' : 'Apuntá al piso');
 
     renderer.render(escena, camara);
     if (t - ultMini > 120) { ultMini = t; dibujarMini(); }
@@ -335,7 +343,7 @@ export async function iniciarTrazado({ THREE, onFin, onError }) {
     const segs = S.segs.filter((s) => !s.cierre).map((s) => ({ tipo: s.tipo, v: s.v, ...(s.tipo === 'curva' ? { m: s.m } : {}) }));
     const cierreCurvo = S.segs.find((s) => s.cierre);
     if (cierreCurvo) segs.push({ tipo: 'curva', v: cierreCurvo.v, m: cierreCurvo.m });
-    onFin({ modo: 'esquinas', segs, vc: cierreCurvo ? null : S.vc, cerrar: S.cerrar && !cierreCurvo, cierreCurvo: !!cierreCurvo, aberturas: S.aberturas, ...(S.alto ? { alto: S.alto } : {}) });
+    onFin({ modo: 'esquinas', segs, vc: cierreCurvo ? null : S.vc, cerrar: S.cerrar && !cierreCurvo, cierreCurvo: !!cierreCurvo, aberturas: S.aberturas, fuentes: S.esq.map((e) => e.f || 'piso'), perdidas: S.perdidas || 0, ...(S.alto ? { alto: S.alto } : {}) });
   }
   function terminar() { viva = false; renderer.setAnimationLoop(null); entregar(); try { sesion.end(); } catch {} }
   sesion.addEventListener('end', () => {
