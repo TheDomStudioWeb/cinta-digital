@@ -117,7 +117,7 @@ b.onclick=async()=>{if(!ev){nota.textContent='Abrí el menú del navegador (⋮)
     5. <b>Borrar todo</b> limpia lo medido para empezar de cero (tocalo dos veces).</div>
   </div>
   <div class="row"><button class="bP" id="bAR">▶ Empezar a medir</button></div>
-  <div class="row"><label class="bS" style="justify-content:center;border-radius:12px;padding:12px;font-weight:700;margin:0;cursor:pointer;text-align:center">📂 Abrir medición guardada<input id="fAR" type="file" accept=".json,application/json" multiple hidden></label></div>
+  <div class="row"><label class="bS" style="justify-content:center;border-radius:12px;padding:12px;font-weight:700;margin:0;cursor:pointer;text-align:center">📂 Abrir medición guardada<input id="fAR" type="file" accept=".json,.txt,application/json,text/plain" multiple hidden></label></div>
   <div class="note" id="arEstado">Revisando si este teléfono puede medir con la cámara…</div>
   <div class="card" id="resAR" hidden>
     <div class="lbl">Mediciones</div>
@@ -142,13 +142,13 @@ b.onclick=async()=>{if(!ev){nota.textContent='Abrí el menú del navegador (⋮)
     6. Con la última esquina marcada, tocá <b>⟲ Cerrar plano</b> (une con la primera) y <b>Terminar</b>.</div>
   </div>
   <div class="row"><button class="bP" id="bPlano">▶ Empezar</button></div>
-  <div class="row"><button class="bS" id="bEjemplo">Ver un ejemplo</button><label class="bS" style="justify-content:center;border-radius:12px;padding:14px;font-weight:700;margin:0;cursor:pointer">📂 Abrir guardado<input id="fPlano" type="file" accept=".json,application/json" multiple hidden></label></div>
+  <div class="row"><button class="bS" id="bEjemplo">Ver un ejemplo</button><label class="bS" style="justify-content:center;border-radius:12px;padding:14px;font-weight:700;margin:0;cursor:pointer">📂 Abrir guardado<input id="fPlano" type="file" accept=".json,.txt,application/json,text/plain" multiple hidden></label></div>
   <div class="note" id="plEstado"></div>
   <div class="card" id="cjCard" hidden>
     <div class="lbl">🏠 Plano completo (varios ambientes)</div>
     <div class="note">Medí cada ambiente por separado <b>marcando sus puertas</b> y sumalo acá (o abrí los planos guardados). Los ambientes se unen por las puertas que comparten: tocá <b>✨ Armar solo</b> y corregí abajo la puerta que no corresponda. Los números verdes son las puertas de cada ambiente; rellenas, las que ya están unidas.</div>
     <div id="cjLista"></div>
-    <div class="row"><label class="bS" style="justify-content:center;border-radius:12px;padding:14px;font-weight:700;margin:0;cursor:pointer;text-align:center">📂 Sumar planos guardados<input id="fCj" type="file" accept=".json,application/json" multiple hidden></label><button class="bP" id="bCjArmar">✨ Armar solo</button></div>
+    <div class="row"><label class="bS" style="justify-content:center;border-radius:12px;padding:14px;font-weight:700;margin:0;cursor:pointer;text-align:center">📂 Sumar planos guardados<input id="fCj" type="file" accept=".json,.txt,application/json,text/plain" multiple hidden></label><button class="bP" id="bCjArmar">✨ Armar solo</button></div>
     <div id="cjUniones"></div>
     <label class="note" style="display:flex;gap:8px;align-items:center;justify-content:flex-start;text-align:left;margin:6px 0">↕ Alto de techo <input id="cjAlto" type="number" inputmode="decimal" min="2" max="6" step="0.01" style="width:90px;padding:8px;border-radius:10px;border:1px solid #cfd6df;font-size:15px"> m <span id="cjAltoNota"></span></label>
     <div id="cjSvg" style="background:#fff;border-radius:10px;overflow:hidden;margin:8px 0"></div>
@@ -156,7 +156,7 @@ b.onclick=async()=>{if(!ev){nota.textContent='Abrí el menú del navegador (⋮)
     <div class="row"><button class="bP" id="bCj3D">🏠 Abrir en Planos 3D</button><button class="bS" id="bCj3Df">⬇ Para Planos 3D</button></div>
     <div class="row"><button class="bS" id="bCjGirar">↻ Girar</button><button class="bS" id="bCjDxf">📐 DXF (AutoCAD)</button></div>
     <div class="row"><button class="bS" id="bCjSvg">⬇ SVG</button><button class="bS" id="bCjPng">🖼️ Imagen</button></div>
-    <div class="row"><button class="bS" id="bCjJson">💾 Guardar</button><label class="bS" style="justify-content:center;border-radius:12px;padding:14px;font-weight:700;margin:0;cursor:pointer;text-align:center">📂 Abrir completo<input id="fCjAbrir" type="file" accept=".json,application/json" hidden></label><button class="bD" id="bCjBor">Borrar todo</button></div>
+    <div class="row"><button class="bS" id="bCjJson">💾 Guardar</button><label class="bS" style="justify-content:center;border-radius:12px;padding:14px;font-weight:700;margin:0;cursor:pointer;text-align:center">📂 Abrir completo<input id="fCjAbrir" type="file" accept=".json,.txt,application/json,text/plain" hidden></label><button class="bD" id="bCjBor">Borrar todo</button></div>
   </div>
   <div class="row" id="cjAbrirFila"><button class="bS" id="bCjMostrar">🏠 Plano completo (varios ambientes)</button></div>
   <div class="card" id="resPlano" hidden>
@@ -168,6 +168,7 @@ b.onclick=async()=>{if(!ev){nota.textContent='Abrí el menú del navegador (⋮)
     <label class="note" style="display:flex;gap:8px;align-items:center;justify-content:flex-start;text-align:left;margin:6px 0">↕ Alto de techo <input id="plAlto" type="number" inputmode="decimal" min="2" max="6" step="0.01" style="width:90px;padding:8px;border-radius:10px;border:1px solid #cfd6df;font-size:15px"> m <span id="plAltoNota"></span></label>
     <div class="row"><button class="bP" id="bPl3D">🏠 Abrir en Planos 3D</button><button class="bS" id="bPl3Df">⬇ Para Planos 3D</button></div>
     <div class="row"><button class="bS" id="bPlDxf">📐 DXF (AutoCAD)</button><button class="bS" id="bPlSvg">⬇ SVG</button><button class="bS" id="bPlPng">🖼️ Imagen</button><button class="bS" id="bPlJson">💾 Guardar</button></div>
+    <div class="row"><button class="bS" id="bPlCopiar">📋 Copiar datos (para pegar en un mensaje)</button></div>
     <div class="row"><button class="bS" id="bPlCop">📋 Copiar medidas</button><button class="bD" id="bPlBor">Borrar</button></div>
     <div class="row" style="align-items:center"><input id="plNombre" placeholder="Nombre del ambiente (ej.: Cocina)" style="flex:1;min-width:0;padding:12px;border-radius:12px;border:1px solid #cfd6df;font-size:15px"><button class="bP" id="bPlSumar" style="flex:0 0 auto">➕ Sumar al plano completo</button></div>
   </div>
@@ -272,7 +273,7 @@ const $ = (id) => document.getElementById(id);
 const cm = (m) => { const v = m * 100; return v >= 100 ? (v / 100).toFixed(2).replace('.', ',') + ' m' : v.toFixed(1).replace('.', ',') + ' cm'; };
 const m2 = (a) => a.toFixed(2).replace('.', ',') + ' m²';
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-function bajar(nombre, blob) { const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = nombre; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
+function bajar(nombre, blob) { if (/\.json$/i.test(nombre)) blob = new Blob([blob], { type: 'application/octet-stream' }); const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = nombre; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
 async function copiar(t, el) { try { await navigator.clipboard.writeText(t); el.textContent = '✓ Copiado'; } catch { el.textContent = 'No se pudo copiar'; } setTimeout(() => el.textContent = '📋 Copiar', 2000); }
 
 // Pestañas
@@ -848,6 +849,7 @@ import { aPlanos3D } from './a3d.js';
 const PL = { datos: null, plano: null, svg: '' };
 function mostrarPlano(datos, titulo) {
   PL.datos = datos; PL.titulo = titulo;
+  try { localStorage.setItem('cinta_ultimo_plano', JSON.stringify({ datos, titulo })); } catch {}
   PL.plano = datos.segs ? armarPorEsquinas(datos.segs, { cerrar: datos.cerrar, cierreCurvo: datos.cierreCurvo, vc: datos.vc, aberturas: datos.aberturas || [], escuadra: $('plEsc').checked })
     : armarPlano(datos.tramos, { cerrar: datos.cerrar, escuadra: $('plEsc').checked }); // planos guardados con la versión anterior
   const p = PL.plano; if (p.contorno.length < 2) { $('plEstado').textContent = 'Quedó muy corto: marcá al menos dos esquinas.'; return; }
@@ -879,7 +881,9 @@ $('bPlano').onclick = async () => {
 $('bPlDxf').onclick = () => PL.plano && bajar('plano-cinta-interior.dxf', new Blob([dxfPlano(PL.plano, PL.plano.aberturas || PL.datos.aberturas || [], PL.titulo || 'Plano')], { type: 'application/dxf' }));
 $('bPlSvg').onclick = () => bajar('plano-cinta-interior.svg', new Blob([PL.svg], { type: 'image/svg+xml' }));
 $('bPlPng').onclick = () => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.width * 2; c.height = im.height * 2; const g = c.getContext('2d'); g.scale(2, 2); g.drawImage(im, 0, 0); c.toBlob((b) => bajar('plano-cinta-interior.png', b), 'image/png'); }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(PL.svg); };
-$('bPlJson').onclick = () => bajar('plano-cinta-interior.json', new Blob([JSON.stringify({ app: 'cinta-interior-plano', version: 2, fecha: new Date().toISOString(), unidad: 'm', ...PL.datos, piezas: PL.plano.piezas.map(({ puntos, ...r }) => r), superficie: PL.plano.area, perimetro: PL.plano.perimetro }, null, 1)], { type: 'application/json' }));
+const plTexto = (ind) => JSON.stringify({ app: 'cinta-interior-plano', version: 2, fecha: new Date().toISOString(), unidad: 'm', ...PL.datos, piezas: PL.plano.piezas.map(({ puntos, ...r }) => r), superficie: PL.plano.area, perimetro: PL.plano.perimetro }, null, ind);
+$('bPlJson').onclick = () => bajar('plano-cinta-interior.json', new Blob([plTexto(1)], { type: 'application/json' }));
+$('bPlCopiar').onclick = async () => { const el = $('bPlCopiar'), t = plTexto(0); try { await navigator.clipboard.writeText(t); el.textContent = '✓ Copiado: pegalo en el mensaje'; } catch { try { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); el.textContent = '✓ Copiado: pegalo en el mensaje'; } catch { el.textContent = 'No se pudo copiar'; } } setTimeout(() => el.textContent = '📋 Copiar datos (para pegar en un mensaje)', 3000); };
 $('bPlCop').onclick = (e) => copiar(textoPlano(), e.target);
 $('bPlBor').onclick = () => { PL.datos = PL.plano = null; $('resPlano').hidden = true; };
 $('fPlano').onchange = (e) => { const fs = Array.from(e.target.files); e.target.value = ''; abrirArchivos(fs); };
@@ -918,6 +922,8 @@ function cjCargar(j) {
   CJ.uniones = (j.uniones || []).filter((u) => CJ.ambs[u.hijo] && CJ.ambs[u.padre]); CJ.raiz = Math.min(j.raiz || 0, Math.max(0, CJ.ambs.length - 1)); CJ.giro = j.giro || 0; CJ.alto = j.alto > 0 ? j.alto : null;
 }
 try { const j = JSON.parse(localStorage.getItem('cinta_conjunto') || 'null'); if (j) cjCargar(j); } catch {}
+// El último plano medido queda guardado en el celular: si se cierra la app, se vuelve a ver al abrirla
+try { const u = JSON.parse(localStorage.getItem('cinta_ultimo_plano') || 'null'); if (u && u.datos) mostrarPlano(u.datos, u.titulo || 'Plano'); } catch {}
 const datosEsquinas = (j) => ({ modo: 'esquinas', segs: j.segs, vc: j.vc || null, cerrar: true, cierreCurvo: !!j.cierreCurvo, aberturas: j.aberturas || [], ...(j.alto > 0 ? { alto: j.alto } : {}) });
 function cjSumar(nombre, datos) {
   if (!datos || !Array.isArray(datos.segs) || datos.segs.length < 2) return 'Ese plano no tiene esquinas suficientes.';
