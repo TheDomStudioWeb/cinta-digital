@@ -440,15 +440,17 @@ $('bAR').onclick = async () => {
   let plano = null, sinDesde = 0, ultMatriz = null, estimado = false;
   // Altura: el piso es la superficie horizontal más baja que vio la cámara. Sirve para darse cuenta cuando la mira
   // atraviesa una mesa lisa (madera pareja, sin detalles) y se va al piso de abajo: el cartel dice «sobre el piso».
-  let pisoY = null, camY = 0;
+  let pisoY = null, camY = 0, ultHoriz = null, borde = false;
   const nivel = () => {
     if (!punto || !superficie) return '';
     const n = superficie.n;
     if (Math.abs(n[1]) < 0.3) return 'pared';
     if (n[1] < 0.9 || pisoY === null) return '';
     const h = punto[1] - pisoY;
-    if (h < 0.05) return camY - punto[1] > 0.85 ? 'sobre el piso' : '';
-    return 'a ' + cm(h) + ' del piso';
+    if (h >= 0.05) return 'a ' + cm(h) + ' del piso';
+    // Si la cámara todavía no vio el piso, la superficie más baja puede ser la mesa: solo se dice «piso» si está
+    // a más de 1 m debajo del celular (una mesa queda a unos 40-70 cm de la mano)
+    return camY - punto[1] > 1.0 ? 'sobre el piso' : '';
   };
   const mostrarVivo = () => {
     const m = actual(), ult = m.cerrada ? null : m.p[m.p.length - 1];
@@ -494,12 +496,23 @@ $('bAR').onclick = async () => {
       punto = cortar(vp, m.plano);
       if (punto) { superficie = m.plano; reticula.visible = true; reticula.matrix.makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...m.plano.n))); reticula.matrix.setPosition(...punto); matRet.color.set(0xffffff); $('mira').className = ''; sinDesde = 0; }
     }
+    borde = false;
     if (!punto && hits.length) {
       const pose = hits[0].getPose(ref), M = pose.transform.matrix, p = pose.transform.position;
+      const nH = plomo([M[4], M[5], M[6]]);
+      // Borde de una mesa: la superficie que detecta la cámara termina unos centímetros antes del canto, y en la esquina
+      // la mira se cae al piso. Si recién (menos de 1,5 s) estaba sobre una superficie horizontal más alta, se sigue sobre
+      // ella hasta el canto; si la mira se queda sobre el piso más tiempo, se pasa al piso.
+      const alto = ultHoriz && nH[1] > 0.95 && p.y < ultHoriz.p[1] - 0.15 && t - ultHoriz.t < 1500 && vp ? cortar(vp, ultHoriz) : null;
+      if (alto) {
+        punto = alto; borde = true; vioSuperficie = true; superficie = { p: ultHoriz.p.slice(), n: ultHoriz.n.slice() }; plano = superficie;
+        reticula.visible = true; reticula.matrix.identity(); reticula.matrix.setPosition(...punto); matRet.color.set(0xffffff); sinDesde = 0; $('mira').className = '';
+      } else {
       punto = [p.x, p.y, p.z]; ultMatriz = Array.from(M); vioSuperficie = true; hitUsado = hits[0];
-      superficie = { p: punto.slice(), n: plomo([M[4], M[5], M[6]]) }; plano = superficie;
-      if (superficie.n[1] > 0.95 && (pisoY === null || p.y < pisoY)) pisoY = p.y;
+      superficie = { p: punto.slice(), n: nH }; plano = superficie;
+      if (nH[1] > 0.95) { ultHoriz = { p: punto.slice(), n: nH.slice(), t }; if (pisoY === null || p.y < pisoY) pisoY = p.y; }
       reticula.visible = true; reticula.matrix.fromArray(M); matRet.color.set(0xffffff); sinDesde = 0; $('mira').className = '';
+      }
     }
     if (!punto && hitsP.length) {
       // Punto suelto: sirve para ubicar, pero su orientación no es confiable; no se recuerda como superficie
@@ -547,7 +560,7 @@ $('bAR').onclick = async () => {
       prom?.then((a) => { if (!viva) return; if (pm.p.length > i && AR.medidas.includes(pm)) anclas(pm)[i] = a; else soltar(a); }).catch(() => {});
     }
     if (punto && !estable) { $('vivo').textContent = 'Ubicándose… ' + Math.min(99, Math.round(recorrido / 0.3 * 100)) + ' %'; $('vivoNota').textContent = 'Mové el celular de lado a lado (unos 30 cm), apuntando a lo que vas a medir'; lineaViva.visible = false; $('bPunto').disabled = true; }
-    else if (punto) { $('bPunto').disabled = false; mostrarVivo(); if (escuadrado) $('vivoNota').textContent += ' · ' + escuadrado; else if (fija) $('vivoNota').textContent += ' · 📌 misma superficie'; const nv = nivel(); if (nv) $('vivoNota').textContent += ' · ' + nv; if (quieto) $('vivoNota').textContent += ' · firme ✓'; }
+    else if (punto) { $('bPunto').disabled = false; mostrarVivo(); if (escuadrado) $('vivoNota').textContent += ' · ' + escuadrado; else if (fija) $('vivoNota').textContent += ' · 📌 misma superficie'; if (borde) $('vivoNota').textContent += ' · borde de la superficie'; const nv = nivel(); if (nv) $('vivoNota').textContent += ' · ' + nv; if (quieto) $('vivoNota').textContent += ' · firme ✓'; }
     else $('bPunto').disabled = true;
     if (!punto) {
       $('vivo').textContent = '—'; lineaViva.visible = false;
