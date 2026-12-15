@@ -83,3 +83,10 @@ Marcar 9 m con la cinta (3 tramos de 3 m), caminarlos normal y contar pasos. Lar
   - La mira tiene una **cruz fina** para apuntar justo a la esquina. Cuando la mano está firme se pone **verde** y aparece «firme ✓»: el punto que se marca es el promedio del último tercio de segundo, sin el temblor de la mano. Conviene esperar el verde antes de tocar + Punto.
   - **📐 Escuadra (activada):** si un lado forma casi 90° con el anterior (o sigue casi derecho), la app lo endereza exacto y muestra «⟂ a escuadra». Ideal para muebles y ambientes rectos. Para figuras con ángulos raros, desactivarla.
   - Las mesas y pisos se toman perfectamente horizontales y las paredes perfectamente verticales: un plano apenas inclinado acortaba los lados que van «hacia adelante».
+
+## Plano caminando · estabilidad (14/12/2026)
+- **Ubicándose… %:** antes de poder trazar hay que mover el celular de lado a lado apuntando al piso (unos 30 cm en total). Sin eso la cámara calcula mal la escala.
+- **Piso a plomo:** el piso se toma perfectamente horizontal y a la altura mediana de lo que se vio, y siempre es la superficie más baja (una mesa o una cama no se confunden con el piso).
+- **Anclas a lo largo del recorrido:** cada 50 cm se deja un ancla. Si mientras caminás la cámara corrige su mapa (por ejemplo al volver al punto de partida), el recorrido se corrige con ella. Si esa corrección cambiara el largo total en más de un 10 %, se descarta y se usa el recorrido tal como se grabó.
+- **📐 Escuadra en el plano:** en el resultado hay una casilla tildada. Las paredes rectas que están a menos de 6° de la dirección principal (o de su perpendicular) se enderezan exactas a 90°. Las curvas y las paredes en ángulo de verdad (45°, ochavas) no se tocan. Destildándola se ve el plano tal como se trazó.
+- **Terminar** ya no hace caer la página: primero se calcula el plano y después se cierra la cámara.

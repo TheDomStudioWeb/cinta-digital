@@ -120,6 +120,7 @@ a.volver{color:var(--ac);text-decoration:none;font-size:14px}
     <div class="lbl" id="plTitulo">Plano</div>
     <div id="plSvg" style="background:#fff;border-radius:10px;overflow:hidden;margin:8px 0"></div>
     <div class="note" id="plNota"></div>
+    <label class="note" style="display:flex;gap:8px;align-items:center;justify-content:flex-start;text-align:left;margin:6px 0"><input type="checkbox" id="plEsc" checked> 📐 Escuadra: enderezar a 90° las paredes que están casi a escuadra</label>
     <div id="plTabla"></div>
     <div class="row"><button class="bS" id="bPlSvg">⬇ SVG</button><button class="bS" id="bPlPng">🖼️ Imagen</button><button class="bS" id="bPlJson">💾 Guardar</button></div>
     <div class="row"><button class="bS" id="bPlCop">📋 Copiar medidas</button><button class="bD" id="bPlBor">Borrar</button></div>
@@ -553,7 +554,7 @@ import { armarPlano, svgPlano, ejemplo, metros } from './plano.js';
 import { iniciarTrazado } from './trazar.js';
 const PL = { datos: null, plano: null, svg: '' };
 function mostrarPlano(datos, titulo) {
-  PL.datos = datos; PL.plano = armarPlano(datos.tramos, { cerrar: datos.cerrar });
+  PL.datos = datos; PL.titulo = titulo; PL.plano = armarPlano(datos.tramos, { cerrar: datos.cerrar, escuadra: $('plEsc').checked });
   const p = PL.plano; if (p.contorno.length < 2) { $('plEstado').textContent = 'El recorrido quedó muy corto: volvé a intentarlo caminando un poco más.'; return; }
   PL.svg = svgPlano(p, datos.aberturas || [], { titulo: titulo || 'Plano trazado' });
   $('plSvg').innerHTML = PL.svg.replace('<svg ', '<svg style="width:100%;height:auto;display:block" ');
@@ -569,6 +570,7 @@ function textoPlano() {
   const p = PL.plano; let nR = 0, nC = 0;
   return p.piezas.map((z) => z.tipo === 'curva' ? `Curva ${++nC}: radio ${metros(z.radio)}, arco ${metros(z.arco)}` : `Pared ${++nR}: ${metros(z.largo)}`).join('\n') + `\nPerímetro: ${metros(p.perimetro)}` + (p.cerrado ? `\nSuperficie: ${p.area.toFixed(2).replace('.', ',')} m²` : '') + '\n— Cinta Interior · The DOM Studio Web';
 }
+$('plEsc').onchange = () => { if (PL.datos) mostrarPlano(PL.datos, PL.titulo); };
 $('bEjemplo').onclick = () => mostrarPlano(ejemplo(), 'Ejemplo: ambiente con pared curva');
 $('bPlano').onclick = async () => {
   let THREE; try { THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'); } catch { $('plEstado').textContent = 'No se pudo cargar el motor 3D. Revisá la conexión.'; return; }

@@ -79,7 +79,7 @@ function cruce(A, B) { // intersección de dos rectas (null si son casi paralela
 /* Arma el plano: une los tramos, suaviza, cierra si corresponde y lo divide en rectas y curvas.
    1) Esquinas: giro de más de 15° en unos 25 cm.  2) Entre esquinas: «ajustar y partir» en rectas y arcos (con radio).  3) Las rectas se ajustan y se cortan entre sí para que su largo llegue justo a la esquina.
    tramos: [[[x,z],…],…] en el orden en que se trazaron. Devuelve { contorno, cerrado, piezas, perimetro, area, error_cierre } */
-export function armarPlano(tramos, { cerrar: pedirCierre = false } = {}) {
+export function armarPlano(tramos, { cerrar: pedirCierre = false, escuadra = true } = {}) {
   let linea = [];
   tramos.filter((t) => t.length > 1).forEach((t) => { linea = linea.concat(linea.length && d(linea[linea.length - 1], t[0]) < 0.05 ? t.slice(1) : t); });
   if (linea.length < 2) return { contorno: linea, cerrado: false, piezas: [], perimetro: 0, area: 0, error_cierre: 0 };
@@ -160,6 +160,23 @@ export function armarPlano(tramos, { cerrar: pedirCierre = false } = {}) {
     for (let q = 0; q < (cerrado && n0 > 2 ? n0 : n0 - 1); q++) {
       const j = (q + 1) % n0, U = compatibles(piezas[q], piezas[j]);
       if (U) { if (j === 0) { piezas[q] = U; piezas.shift(); } else piezas.splice(q, 2, U); otra = true; break; }
+    }
+  }
+
+  // 📐 Escuadra: la mayoría de las paredes rectas van a 90° entre sí. Se toma la dirección principal (pesada por el largo
+  //    de cada pared) y cada recta que esté a menos de 6° de esa dirección o de su perpendicular se endereza exacta.
+  //    Las curvas y las paredes en ángulo de verdad (45°, ochavas) no se tocan.
+  if (escuadra) {
+    const rs = piezas.filter((pz) => pz.tipo === 'recta' && largoPz(pz) >= 0.3);
+    if (rs.length >= 2) {
+      let sx = 0, sy = 0; rs.forEach((pz) => { const L = recta(pz.puntos), a = 4 * Math.atan2(L.u[1], L.u[0]), w = largoPz(pz); sx += Math.cos(a) * w; sy += Math.sin(a) * w; });
+      const th0 = Math.atan2(sy, sx) / 4, LIM = 6 * Math.PI / 180;
+      piezas.forEach((pz) => {
+        if (pz.tipo !== 'recta' || largoPz(pz) < 0.15) return;
+        const L = recta(pz.puntos), th = Math.atan2(L.u[1], L.u[0]);
+        let df = th - th0; df -= Math.round(df / (Math.PI / 2)) * (Math.PI / 2);
+        if (Math.abs(df) < LIM) { const nt = th - df; pz.linea = { m: L.m, u: [Math.cos(nt), Math.sin(nt)] }; pz.desde = proy(pz.linea, pz.desde); pz.hasta = proy(pz.linea, pz.hasta); pz.escuadra = true; }
+      });
     }
   }
 
