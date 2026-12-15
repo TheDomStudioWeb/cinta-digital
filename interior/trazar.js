@@ -43,6 +43,7 @@ export async function iniciarTrazado({ THREE, onFin, onError }) {
   // rot: giro (radianes) que se aplica a todo lo medido después de retomar, para que siga alineado con lo anterior.
   // base: primera esquina medida en el marco actual de la cámara (las anteriores quedaron en el marco viejo).
   const rot = (q, a) => [q[0] * Math.cos(a) - q[1] * Math.sin(a), q[0] * Math.sin(a) + q[1] * Math.cos(a)];
+  let fuenteMira = '';
   let punto = null, piso = null, cam = null, rumbo = 0, viva = true, recorrido = 0, ultCam = null, listo = false, quieto = false;
   const alturas = [], hist = [], altos = [], ants = []; let altoVivo = null, antVivo = null;
   const mediana = (a) => { const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; };
@@ -260,10 +261,20 @@ export async function iniciarTrazado({ THREE, onFin, onError }) {
     }
     // La mira siempre sobre el piso: la línea de la cámara cortada con el plano del piso. Así se marca la esquina justo
     // donde la pared toca el piso, aunque haya un mueble o un zócalo, y la mira no salta a una mesa.
-    punto = null; let sobrePiso = false;
+    punto = null; let sobrePiso = false; fuenteMira = '';
     if (piso !== null) {
       const o = [M[12], M[13], M[14]], dd = [-M[8], -M[9], -M[10]];
       if (dd[1] < -0.12) { const tt = (piso - o[1]) / dd[1]; if (tt > 0.15 && tt < 10) { punto = [o[0] + dd[0] * tt, piso, o[2] + dd[2] * tt]; sobrePiso = true; } }
+      // Si antes del piso la línea de la cámara choca con una mesada o con una pared, ese punto del piso está tapado:
+      // marcar ahí daría una esquina corrida hacia atrás (con la mira a 90 cm de altura, el error pasa del metro).
+      // Entonces se usa el punto de la mesada o de la pared, bajado a plomo al piso: la esquina de la pared sobre la
+      // mesada o la arista de la pared encima de la heladera está en el mismo lugar del plano que la esquina del piso.
+      if (hits.length) {
+        const H = hits[0].getPose(ref).transform.matrix, hp = [H[12], H[13], H[14]], dh = Math.hypot(hp[0] - o[0], hp[1] - o[1], hp[2] - o[2]);
+        const ttPiso = sobrePiso ? (piso - o[1]) / dd[1] : Infinity;
+        const pared = Math.abs(H[5]) < 0.35 && hp[1] > piso + 0.05, mesada = H[5] > 0.95 && hp[1] > piso + 0.25;
+        if ((pared || mesada) && dh < ttPiso - 0.1 && dh < 8) { punto = [hp[0], piso, hp[2]]; sobrePiso = true; fuenteMira = pared ? 'pared' : 'mesada'; }
+      }
     }
     if (!punto && hits.length) { const p = hits[0].getPose(ref).transform.position; punto = [p.x, p.y, p.z]; }
     else if (!punto && hitsP.length) { const p = hitsP[0].getPose(ref).transform.position; punto = [p.x, p.y, p.z]; }
@@ -304,7 +315,7 @@ export async function iniciarTrazado({ THREE, onFin, onError }) {
     else if (S.cerrar) estado('Plano cerrado · ' + fm(largoTotal() + (S.vc ? Math.hypot(...S.vc) : 0)), 'Tocá Terminar para ver el plano con sus medidas');
     else if (!n) estado(punto ? 'Listo' : 'Buscando el piso…', punto ? 'Apuntá a una esquina, donde la pared toca el piso, y tocá 📍 Primera esquina' : 'Mové el celular apuntando al piso');
     else if (S.curva) { let L = 0; const mm = S.curva.m; for (let i = 1; i < mm.length; i++) L += Math.hypot(mm[i][0] - mm[i - 1][0], mm[i][1] - mm[i - 1][1]); estado('Curva · ' + fm(L), 'Seguí la base de la pared curva con la mira y tocá 📍 al llegar a la esquina'); }
-    else if (punto) { const a = ultima(); estado('Pared ' + n + ' · ' + fm(d2(a, punto)), (quieto ? 'firme ✓ · ' : '') + 'Apuntá a la próxima esquina y tocá 📍. Si la pared es curva, tocá 〰️ Curva antes de recorrerla'); }
+    else if (punto) { const a = ultima(); estado('Pared ' + n + ' · ' + fm(d2(a, punto)), (quieto ? 'firme ✓ · ' : '') + (fuenteMira === 'mesada' ? 'Mira sobre la mesada (se baja a plomo al piso) · ' : fuenteMira === 'pared' ? 'Mira sobre la pared (se baja a plomo al piso) · ' : '') + 'Apuntá a la próxima esquina y tocá 📍. Si la pared es curva, tocá 〰️ Curva antes de recorrerla'); }
     else estado('—', 'Apuntá al piso');
 
     renderer.render(escena, camara);
