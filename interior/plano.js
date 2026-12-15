@@ -332,7 +332,20 @@ export function armarPorEsquinas(segs, { cerrar: pedirCierre = false, cierreCurv
   });
   if (!cerrado && S.length) { const ult = corr(V[S.length], total); contorno.push(ult); W.push(ult); }
   for (let i = piezas.length - 1; i >= 0; i--) if (piezas.length > 1 && piezas[i].tipo === 'recta' && piezas[i].largo < 0.01) piezas.splice(i, 1); // cierres de largo cero
-  const abs = aberturas.map((x) => { const base = W[x.k] || [0, 0]; return { tipo: x.tipo, a: [base[0] + x.a[0], base[1] + x.a[1]], b: [base[0] + x.b[0], base[1] + x.b[1]] }; });
+  // Aberturas: se marcan respecto de una esquina, pero la escuadra puede girar las paredes; se apoyan sobre la pared
+  // recta más cercana (proyectando sus extremos) para que no queden corridas ni torcidas respecto del dibujo.
+  const sobrePared = (A, B) => {
+    let mejor = null;
+    piezas.forEach((pz) => {
+      if (pz.tipo !== 'recta' || pz.largo < 0.2) return;
+      const u = [(pz.hasta[0] - pz.desde[0]) / pz.largo, (pz.hasta[1] - pz.desde[1]) / pz.largo];
+      const proy = (q) => { const t = Math.max(0, Math.min(pz.largo, (q[0] - pz.desde[0]) * u[0] + (q[1] - pz.desde[1]) * u[1])); return [pz.desde[0] + u[0] * t, pz.desde[1] + u[1] * t]; };
+      const pa = proy(A), pb = proy(B), err = d(A, pa) + d(B, pb);
+      if (!mejor || err < mejor.err) mejor = { err, a: pa, b: pb };
+    });
+    return mejor && mejor.err < 1.2 && d(mejor.a, mejor.b) > 0.05 ? [mejor.a, mejor.b] : [A, B];
+  };
+  const abs = aberturas.map((x) => { const base = W[x.k] || [0, 0]; const [a, b] = sobrePared([base[0] + x.a[0], base[1] + x.a[1]], [base[0] + x.b[0], base[1] + x.b[1]]); return { tipo: x.tipo, a, b }; });
   const perimetro = piezas.reduce((t, pz) => t + (pz.tipo === 'recta' ? pz.largo : pz.arco), 0);
   return { contorno, cerrado, piezas, perimetro, area: cerrado ? area(contorno) : 0, error_cierre: errorCierre, aberturas: abs };
 }
