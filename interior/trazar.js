@@ -4,7 +4,9 @@
    siguiente: se graban los puntos intermedios y se calcula el radio. Cada lado se guarda tal como se vio al marcarlo.
    Al terminar devuelve { modo: 'esquinas', segs, vc, cerrar, aberturas } (en metros, vista de arriba: x, z). */
 
-export async function iniciarTrazado({ THREE, onFin, onError }) {
+import { aplicarRecto } from './plano.js';
+
+export async function iniciarTrazado({ THREE, onFin, onError, recto = false }) {
   const $ = (id) => document.getElementById(id);
   const capa = $('capaT');
   let sesion;
@@ -178,9 +180,12 @@ export async function iniciarTrazado({ THREE, onFin, onError }) {
     mx.clearRect(0, 0, W, H); mx.fillStyle = 'rgba(14,17,22,.78)'; mx.fillRect(0, 0, W, H);
     // Todo se dibuja con lo guardado (lados ya corregidos de rumbo), empezando en la primera esquina
     const n = S.esq.length, V = [[0, 0]];
-    S.segs.forEach((s) => { if (!s.cierre) V.push([V[V.length - 1][0] + s.v[0], V[V.length - 1][1] + s.v[1]]); });
+    // En replanteo el mapa se dibuja a 90°, igual que va a salir el plano: así una pérdida de ubicación no lo enreda
+    let vs = S.segs.filter((s) => !s.cierre), dRec = 0;
+    if (recto && vs.length) { const C = vs.map((s) => ({ tipo: s.tipo, v: s.v.slice(), m: (s.m || []).map((q) => q.slice()), ...(s.r ? { r: 1 } : {}) })); try { aplicarRecto(C); vs = C; dRec = C[C.length - 1].delta || 0; } catch {} }
+    vs.forEach((s) => V.push([V[V.length - 1][0] + s.v[0], V[V.length - 1][1] + s.v[1]]));
     const ult = V[Math.min(V.length, n) - 1] || [0, 0], a0 = n ? ultima() : null;
-    const rel = (q) => { const r = rot([q[0] - a0[0], q[1] - a0[2]], S.rot); return [ult[0] + r[0], ult[1] + r[1]]; };
+    const rel = (q) => { const r = rot([q[0] - a0[0], q[1] - a0[2]], S.rot + dRec); return [ult[0] + r[0], ult[1] + r[1]]; };
     const vivo = n && punto && !S.retomar ? rel([punto[0], punto[2]]) : null, yo = n && cam ? rel(cam) : cam;
     const todos = V.slice(0, Math.max(1, n)).slice(); if (S.curva) S.curva.m.forEach((q) => todos.push([ult[0] + q[0], ult[1] + q[1]]));
     if (yo) todos.push(yo); if (vivo) todos.push(vivo); if (!n && punto) todos.push([punto[0], punto[2]]);
@@ -197,7 +202,7 @@ export async function iniciarTrazado({ THREE, onFin, onError }) {
     S.aberturas.forEach((a) => { const b0 = V[a.k]; if (!b0) return; mx.strokeStyle = a.tipo === 'puerta' ? '#3ecf8e' : '#4aa3ff'; mx.lineWidth = 6 * devicePixelRatio; mx.beginPath(); mx.moveTo(X(b0[0] + a.a[0]), Z(b0[1] + a.a[1])); mx.lineTo(X(b0[0] + a.b[0]), Z(b0[1] + a.b[1])); mx.stroke(); });
     V.slice(0, n).forEach((q, i) => { mx.fillStyle = i ? '#f5b301' : '#3ecf8e'; mx.beginPath(); mx.arc(X(q[0]), Z(q[1]), (i === n - 1 ? 6 : 4) * devicePixelRatio, 0, 7); mx.fill(); });
     if (yo) { // vos, con la dirección hacia donde mirás
-      const px = X(yo[0]), pz = Z(yo[1]), r = 6 * devicePixelRatio, ru = rumbo + (n ? S.rot : 0);
+      const px = X(yo[0]), pz = Z(yo[1]), r = 6 * devicePixelRatio, ru = rumbo + (n ? S.rot + dRec : 0);
       mx.fillStyle = '#fff'; mx.beginPath(); mx.moveTo(px + Math.sin(ru) * r * 2, pz - Math.cos(ru) * r * 2); mx.lineTo(px + Math.sin(ru + 2.5) * r, pz - Math.cos(ru + 2.5) * r); mx.lineTo(px + Math.sin(ru - 2.5) * r, pz - Math.cos(ru - 2.5) * r); mx.closePath(); mx.fill();
     }
     if (vivo) { mx.strokeStyle = '#fff'; mx.lineWidth = 2 * devicePixelRatio; mx.beginPath(); mx.arc(X(vivo[0]), Z(vivo[1]), 4 * devicePixelRatio, 0, 7); mx.stroke(); }

@@ -30,7 +30,7 @@ const mover = (pose, q) => [q[0] * Math.cos(pose.ang) - q[1] * Math.sin(pose.ang
 /* Prepara un ambiente a partir de su plano guardado: contorno, puertas (con el interior a la izquierda), muestras para
    detectar superposiciones */
 export function prepararAmbiente(nombre, datos) {
-  const p = armarPorEsquinas(datos.segs, { cerrar: true, cierreCurvo: datos.cierreCurvo, vc: datos.vc, aberturas: datos.aberturas || [], escuadra: datos.escuadra !== false, derecho: false });
+  const p = armarPorEsquinas(datos.segs, { cerrar: true, cierreCurvo: datos.cierreCurvo, vc: datos.vc, aberturas: datos.aberturas || [], escuadra: datos.escuadra !== false && datos.angulos !== 'libre', recto: datos.angulos === 'recto', ajustes: datos.ajustes || null, derecho: false });
   const c = p.contorno, puertas = [], ventanas = [];
   (p.aberturas || []).forEach((a) => {
     let A = a.a, B = a.b; const w = d(A, B); if (w < 0.2) return;

@@ -211,7 +211,7 @@ const f2 = (v) => v.toFixed(2).replace('.', ',');
 export const metros = (v) => (v >= 1 ? f2(v) + ' m' : (v * 100).toFixed(0) + ' cm');
 
 /* SVG del plano visto desde arriba, con medidas, aberturas, escala y firma */
-export function svgPlano(plano, aberturas = [], { titulo = 'Plano trazado', ancho = 1000 } = {}) {
+export function svgPlano(plano, aberturas = [], { titulo = 'Plano trazado', ancho = 1000, numeros = false } = {}) {
   const P = plano.contorno; if (P.length < 2) return '';
   const xs = P.map((p) => p[0]).concat(aberturas.flatMap((a) => [a.a[0], a.b[0]])), zs = P.map((p) => p[1]).concat(aberturas.flatMap((a) => [a.a[1], a.b[1]]));
   const minX = Math.min(...xs), maxX = Math.max(...xs), minZ = Math.min(...zs), maxZ = Math.max(...zs);
@@ -254,6 +254,7 @@ export function svgPlano(plano, aberturas = [], { titulo = 'Plano trazado', anch
 <path d="${limpio || path}" fill="${plano.cerrado ? 'rgba(245,179,1,.08)' : 'none'}" stroke="#1f2a37" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
 ${abs}
 <g font-size="13" font-weight="700">${etiquetas}</g>
+${numeros ? plano.piezas.map((pz, i) => { const q = pz.desde, rev = plano.giros && plano.giros[pz.i ?? i] && plano.giros[pz.i ?? i].revisar; return `<g><circle cx="${X(q[0]).toFixed(1)}" cy="${Z(q[1]).toFixed(1)}" r="13" fill="${rev ? '#d84315' : i ? '#1f2a37' : '#2e7d32'}"/><text x="${X(q[0]).toFixed(1)}" y="${(Z(q[1]) + 4.5).toFixed(1)}" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">${(pz.i ?? i) + 1}</text></g>`; }).join('') : ''}
 <g transform="translate(${mg - 20},${alto - 40})"><line x1="0" y1="0" x2="${barra * esc}" y2="0" stroke="#1f2a37" stroke-width="3"/><line x1="0" y1="-6" x2="0" y2="6" stroke="#1f2a37" stroke-width="2"/><line x1="${barra * esc}" y1="-6" x2="${barra * esc}" y2="6" stroke="#1f2a37" stroke-width="2"/><text x="${barra * esc / 2}" y="20" text-anchor="middle" font-size="12" fill="#1f2a37">${barra} m</text></g>
 <text x="${ancho - mg + 20}" y="${alto - 22}" text-anchor="end" font-size="11" fill="#8a96a8">Cinta Interior · The DOM Studio Web · thedomstudioweb.github.io</text>
 </svg>`;
@@ -280,7 +281,7 @@ export function ejemplo() {
    puntos intermedios y se calcula su radio). Cada lado se guarda como vector, tal como se vio al marcarlo.
    segs: [{ tipo: 'recta', v: [dx,dz] } | { tipo: 'curva', v: [dx,dz], m: [[dx,dz]…] (respecto de la esquina de inicio) }]
    vc: vector de cierre (última esquina → primera) medido al cerrar; aberturas: [{ tipo, k, a: [dx,dz], b: [dx,dz] }] respecto de la esquina k. */
-export function armarPorEsquinas(segs, { cerrar: pedirCierre = false, cierreCurvo = false, vc = null, aberturas = [], escuadra = true, derecho = true } = {}) {
+export function armarPorEsquinas(segs, { cerrar: pedirCierre = false, cierreCurvo = false, vc = null, aberturas = [], escuadra = true, derecho = true, recto = false, ajustes = null } = {}) {
   const S = segs.map((s) => ({ tipo: s.tipo, v: s.v.slice(), m: (s.m || []).map((q) => q.slice()), ...(s.r ? { r: 1 } : {}) }));
   const cerrado = (pedirCierre || cierreCurvo) && S.length >= 2;
   if (cerrado && !cierreCurvo) S.push({ tipo: 'recta', v: vc ? vc.slice() : null, m: [], cierre: true });
@@ -290,7 +291,9 @@ export function armarPorEsquinas(segs, { cerrar: pedirCierre = false, cierreCurv
   //    a menos de 12° de 90° (o de seguir derecho), se lo deja exacto. Así se corrige la desviación de rumbo que la cámara
   //    va acumulando al recorrer varios ambientes, sin tocar las paredes en ángulo de verdad (45°, ochavas).
   //    Una curva se gira junto con lo que venía antes (su forma no cambia).
-  if (escuadra) {
+  let giros = null;
+  if (recto) giros = aplicarRecto(S, { vc, ajustes });
+  else if (escuadra) {
     const rot = (q, a) => [q[0] * Math.cos(a) - q[1] * Math.sin(a), q[0] * Math.sin(a) + q[1] * Math.cos(a)];
     let prevObs = null, prevFix = null, delta = 0;
     S.forEach((s) => {
@@ -309,6 +312,7 @@ export function armarPorEsquinas(segs, { cerrar: pedirCierre = false, cierreCurv
     });
     for (let i = 0; i < S.length; i++) V[i + 1] = [V[i][0] + S[i].v[0], V[i][1] + S[i].v[1]];
   }
+  if (recto) for (let i = 0; i < S.length; i++) { if (S[i].cierre && !vc && i === S.length - 1) S[i].v = [V[0][0] - V[i][0], V[0][1] - V[i][1]]; V[i + 1] = [V[i][0] + S[i].v[0], V[i][1] + S[i].v[1]]; }
   // cierre: la diferencia entre donde termina y donde empezó se reparte a lo largo del recorrido
   const largos = S.map((s) => Math.hypot(...s.v)), total = largos.reduce((a, b) => a + b, 0) || 1;
   const errorCierre = cerrado ? Math.hypot(V[S.length][0] - V[0][0], V[S.length][1] - V[0][1]) : 0;
@@ -325,11 +329,11 @@ export function armarPorEsquinas(segs, { cerrar: pedirCierre = false, cierreCurv
       if (C && C.r < 25) {
         let g = 0, prev = Math.atan2(a[1] - C.c[1], a[0] - C.c[0]);
         P.slice(1).forEach((q) => { const an = Math.atan2(q[1] - C.c[1], q[0] - C.c[0]); let da = an - prev; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; g += da; prev = an; });
-        piezas.push({ tipo: 'curva', radio: C.r, centro: C.c, desde: a, hasta: b, giro: g, arco: C.r * Math.abs(g), cuerda: d(a, b), puntos: P });
+        piezas.push({ tipo: 'curva', i, radio: C.r, centro: C.c, desde: a, hasta: b, giro: g, arco: C.r * Math.abs(g), cuerda: d(a, b), puntos: P });
         const a0 = Math.atan2(a[1] - C.c[1], a[0] - C.c[0]), nP = Math.max(8, Math.ceil(Math.abs(g) / 0.08));
         for (let k = 0; k < nP; k++) { const an = a0 + g * k / nP; contorno.push([C.c[0] + C.r * Math.cos(an), C.c[1] + C.r * Math.sin(an)]); }
-      } else { piezas.push({ tipo: 'recta', desde: a, hasta: b, largo: d(a, b) }); contorno.push(a); }
-    } else { piezas.push({ tipo: 'recta', desde: a, hasta: b, largo: d(a, b), ...(s.escuadra ? { escuadra: true } : {}) }); contorno.push(a); }
+      } else { piezas.push({ tipo: 'recta', i, desde: a, hasta: b, largo: d(a, b) }); contorno.push(a); }
+    } else { piezas.push({ tipo: 'recta', i, desde: a, hasta: b, largo: d(a, b), ...(s.escuadra ? { escuadra: true } : {}) }); contorno.push(a); }
     acum += largos[i];
   });
   if (!cerrado && S.length) { const ult = corr(V[S.length], total); contorno.push(ult); W.push(ult); }
@@ -347,10 +351,45 @@ export function armarPorEsquinas(segs, { cerrar: pedirCierre = false, cierreCurv
     });
     return mejor && mejor.err < 1.2 && d(mejor.a, mejor.b) > 0.05 ? [mejor.a, mejor.b] : [A, B];
   };
-  const abs = aberturas.map((x) => { const base = W[x.k] || [0, 0]; const [a, b] = sobrePared([base[0] + x.a[0], base[1] + x.a[1]], [base[0] + x.b[0], base[1] + x.b[1]]); return { tipo: x.tipo, a, b, ...(x.ant != null ? { ant: x.ant } : {}) }; });
+  const rot2 = (q, g) => [q[0] * Math.cos(g) - q[1] * Math.sin(g), q[0] * Math.sin(g) + q[1] * Math.cos(g)];
+  const abs = aberturas.map((x0) => { const dl = (S[x0.k] && S[x0.k].delta) || 0, x = dl ? { ...x0, a: rot2(x0.a, dl), b: rot2(x0.b, dl) } : x0; // en replanteo la pared pudo girar: la abertura gira con ella
+    const base = W[x.k] || [0, 0]; const [a, b] = sobrePared([base[0] + x.a[0], base[1] + x.a[1]], [base[0] + x.b[0], base[1] + x.b[1]]); return { tipo: x.tipo, a, b, ...(x.ant != null ? { ant: x.ant } : {}) }; });
   const perimetro = piezas.reduce((t, pz) => t + (pz.tipo === 'recta' ? pz.largo : pz.arco), 0);
-  const res = { contorno, cerrado, piezas, perimetro, area: cerrado ? area(contorno) : 0, error_cierre: errorCierre, aberturas: abs };
+  const res = { contorno, cerrado, piezas, perimetro, area: cerrado ? area(contorno) : 0, error_cierre: errorCierre, aberturas: abs, ...(giros ? { giros } : {}) };
   return derecho ? enderezar(res) : res;
+}
+
+/* Replanteo («todo a 90°»): como un arquitecto, cada pared vale por su largo y en cada esquina se dobla 90°.
+   Del recorrido medido solo se usa hacia qué lado dobla (o si sigue derecho, giro menor a 30°); el ángulo exacto se
+   descarta, así una pérdida de ubicación o un rumbo corrido no tuercen el plano. ajustes.giros[i] (grados, mismo signo
+   que el giro medido) fija a mano el giro en la esquina i (donde empieza la pared i); ajustes.largos[i] fija el largo
+   de la pared i. Devuelve, por esquina: giro medido, giro usado y si conviene revisarlo. Modifica S (v, delta). */
+export function aplicarRecto(S, { vc = null, ajustes = null } = {}) {
+  const G = (ajustes && ajustes.giros) || {}, Lg = (ajustes && ajustes.largos) || {};
+  const ang = (a) => Math.atan2(Math.sin(a), Math.cos(a)), deg = (a) => Math.round(a * 180 / Math.PI * 10) / 10;
+  const giros = []; let prevObs = null, h = 0, delta = 0;
+  S.forEach((s, i) => {
+    if (s.cierre && !vc) return; // cierre sin medir: se calcula al final para cerrar
+    const L0 = Math.hypot(...s.v), th = Math.atan2(s.v[1], s.v[0]);
+    if (s.tipo === 'recta' && L0 >= 0.03) {
+      const L = Lg[i] != null ? Lg[i] : L0;
+      let gObs = null, g = null;
+      if (prevObs === null) h = Math.round(th / (Math.PI / 2)) * (Math.PI / 2);
+      else {
+        gObs = ang(th - prevObs);
+        g = G[i] != null ? G[i] * Math.PI / 180 : Math.abs(gObs) < Math.PI / 6 ? 0 : Math.sign(gObs) * Math.PI / 2;
+        h += g;
+      }
+      giros[i] = { medido: gObs === null ? null : deg(gObs), usado: g === null ? null : deg(g), manual: G[i] != null,
+        revisar: g !== null && G[i] == null && (!!s.r || Math.abs(Math.abs(gObs) - Math.PI / 2) > 25 * Math.PI / 180 && Math.abs(gObs) >= Math.PI / 6) };
+      delta = h - th; s.v = [L * Math.cos(h), L * Math.sin(h)]; s.delta = delta; s.escuadra = true; prevObs = th;
+    } else { // curvas y tramitos: siguen el giro de lo anterior
+      s.v = [s.v[0] * Math.cos(delta) - s.v[1] * Math.sin(delta), s.v[0] * Math.sin(delta) + s.v[1] * Math.cos(delta)];
+      s.m = (s.m || []).map((q) => [q[0] * Math.cos(delta) - q[1] * Math.sin(delta), q[0] * Math.sin(delta) + q[1] * Math.cos(delta)]); s.delta = delta;
+      if (s.tipo === 'recta') { const th2 = Math.atan2(s.v[1], s.v[0]); h = th2; }
+    }
+  });
+  return giros;
 }
 
 /* Plano derecho: se gira todo para que las paredes queden horizontales y verticales, como un plano de arquitecto.

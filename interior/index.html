@@ -138,6 +138,7 @@ b.onclick=async()=>{if(!ev){nota.textContent='Abrí el menú del navegador (⋮)
     5. Puertas y ventanas: apuntá a un lado, tocá <b>🚪 Puerta</b> (o <b>🪟 Ventana</b>), apuntá al otro lado y tocá de nuevo.<br>
     🪟 <b>Ventana</b>: marcá un lado y el otro; después apuntá al <b>borde de abajo</b> de la ventana y tocá <b>📍 Fijar antepecho</b> (o «Saltar antepecho»). En 3D la ventana sale a esa altura.<br>
     ↕ <b>Techo</b>: después de marcar al menos dos esquinas, alejate de esa pared (2 o 3 m), tocá ↕ Techo y apuntá a su <b>línea de arriba</b>, donde toca el techo, <b>sin mirar el techo</b> (el techo liso hace perder la ubicación). Cuando el número se quede quieto, tocá <b>📍 Fijar alto</b>. Pasa a Planos 3D como alto de las paredes.<br>
+    📐 <b>Todo a 90° (replanteo)</b>, en el plano: cada pared vale por su largo y en cada esquina dobla 90°; del recorrido solo se toma para qué lado dobla. Así una pérdida de ubicación o un rumbo corrido no tuercen el plano, y el mapa de la cámara también se dibuja a 90°. Debajo del plano hay una tabla: se puede corregir el largo de una pared (por ejemplo, medida con cinta), dar vuelta el giro de una esquina con ⇄ si dobla para el lado equivocado, o escribir otro ángulo (45°, 135°). Las esquinas en naranja conviene revisarlas.<br>
     🎯 <b>Mira</b> (botón arriba a la izquierda): <b>piso</b> (normal, la esquina donde la pared toca el piso), <b>mueble</b> (la esquina donde la pared toca la mesada, o la arista de la pared por encima de la heladera; se baja a plomo) o <b>techo</b> (con el alto ya fijado, la esquina donde la pared toca el techo; se baja a plomo). Se puede cambiar en cada esquina. En techo, apuntá al rincón con las paredes a la vista: el techo liso solo hace perder la ubicación.<br>
     6. Con la última esquina marcada, tocá <b>⟲ Cerrar plano</b> (une con la primera) y <b>Terminar</b>.</div>
   </div>
@@ -163,7 +164,9 @@ b.onclick=async()=>{if(!ev){nota.textContent='Abrí el menú del navegador (⋮)
     <div class="lbl" id="plTitulo">Plano</div>
     <div id="plSvg" style="background:#fff;border-radius:10px;overflow:hidden;margin:8px 0"></div>
     <div class="note" id="plNota"></div>
-    <label class="note" style="display:flex;gap:8px;align-items:center;justify-content:flex-start;text-align:left;margin:6px 0"><input type="checkbox" id="plEsc" checked> 📐 Escuadra: enderezar a 90° las paredes que están casi a escuadra</label>
+    <label class="note" style="display:flex;gap:8px;align-items:center;justify-content:flex-start;text-align:left;margin:6px 0">📐 Ángulos <select id="plAng" style="flex:1;min-height:40px;border-radius:10px;font-size:14px">
+      <option value="recto">Todo a 90° (replanteo)</option><option value="escuadra">Enderezar solo los casi a 90°</option><option value="libre">Tal cual se midió</option></select></label>
+    <div id="plRep" hidden></div>
     <div id="plTabla"></div>
     <label class="note" style="display:flex;gap:8px;align-items:center;justify-content:flex-start;text-align:left;margin:6px 0">↕ Alto de techo <input id="plAlto" type="number" inputmode="decimal" min="2" max="6" step="0.01" style="width:90px;padding:8px;border-radius:10px;border:1px solid #cfd6df;font-size:15px"> m <span id="plAltoNota"></span></label>
     <div class="row"><button class="bP" id="bPl3D">🏠 Abrir en Planos 3D</button><button class="bS" id="bPl3Df">⬇ Para Planos 3D</button></div>
@@ -850,11 +853,13 @@ const PL = { datos: null, plano: null, svg: '' };
 function mostrarPlano(datos, titulo) {
   PL.datos = datos; PL.titulo = titulo;
   try { localStorage.setItem('cinta_ultimo_plano', JSON.stringify({ datos, titulo })); } catch {}
-  PL.plano = datos.segs ? armarPorEsquinas(datos.segs, { cerrar: datos.cerrar, cierreCurvo: datos.cierreCurvo, vc: datos.vc, aberturas: datos.aberturas || [], escuadra: $('plEsc').checked })
-    : armarPlano(datos.tramos, { cerrar: datos.cerrar, escuadra: $('plEsc').checked }); // planos guardados con la versión anterior
+  const modoAng = $('plAng').value; datos.angulos = modoAng;
+  PL.plano = datos.segs ? armarPorEsquinas(datos.segs, { cerrar: datos.cerrar, cierreCurvo: datos.cierreCurvo, vc: datos.vc, aberturas: datos.aberturas || [], escuadra: modoAng === 'escuadra', recto: modoAng === 'recto', ajustes: datos.ajustes || null })
+    : armarPlano(datos.tramos, { cerrar: datos.cerrar, escuadra: modoAng !== 'libre' }); // planos guardados con la versión anterior
   const p = PL.plano; if (p.contorno.length < 2) { $('plEstado').textContent = 'Quedó muy corto: marcá al menos dos esquinas.'; return; }
   const abiertas = p.aberturas || datos.aberturas || [];
-  PL.svg = svgPlano(p, abiertas, { titulo: titulo || 'Plano' });
+  PL.svg = svgPlano(p, abiertas, { titulo: titulo || 'Plano', numeros: !!p.giros });
+  pintarReplanteo();
   $('plSvg').innerHTML = PL.svg.replace('<svg ', '<svg style="width:100%;height:auto;display:block" ');
   $('plTitulo').textContent = titulo || 'Plano trazado';
   $('plNota').textContent = (datos.ejemplo ? 'Ejemplo con datos simulados: un ambiente de 5 × 4 m con una pared curva de radio 3 m y una puerta. ' : '') + (p.cerrado ? (p.error_cierre > 0.02 ? 'Al cerrar, la diferencia entre el final y el comienzo fue de ' + metros(p.error_cierre) + ' y se repartió en todo el recorrido.' : '') : 'Plano abierto: para tener la superficie, tocá «Cerrar plano» después de la última esquina.');
@@ -871,12 +876,40 @@ function textoPlano() {
   const p = PL.plano; let nR = 0, nC = 0;
   return p.piezas.map((z) => z.tipo === 'curva' ? `Curva ${++nC}: radio ${metros(z.radio)}, arco ${metros(z.arco)}` : `Pared ${++nR}: ${metros(z.largo)}`).join('\n') + `\nPerímetro: ${metros(p.perimetro)}` + (p.cerrado ? `\nSuperficie: ${p.area.toFixed(2).replace('.', ',')} m²` : '') + '\n— Cinta Interior · The DOM Studio Web';
 }
-$('plEsc').onchange = () => { if (PL.datos) mostrarPlano(PL.datos, PL.titulo); };
+try { const g = localStorage.getItem('cinta_angulos'); if (g) $('plAng').value = g; } catch {}
+$('plAng').onchange = () => { try { localStorage.setItem('cinta_angulos', $('plAng').value); } catch {} if (PL.datos) mostrarPlano(PL.datos, PL.titulo); };
+// Replanteo: tabla de paredes (largo editable) y esquinas (giro: dar vuelta o poner otro ángulo). Las esquinas en
+// naranja son las dudosas (giro medido lejos de 90° o justo después de perder la ubicación): conviene mirarlas.
+function pintarReplanteo() {
+  const p = PL.plano, el = $('plRep'), segs = PL.datos && PL.datos.segs;
+  if (!p || !p.giros || !segs) { el.hidden = true; el.innerHTML = ''; return; }
+  const aj = PL.datos.ajustes || {}, G = aj.giros || {}, L = aj.largos || {};
+  const largo = (i) => { const z = p.piezas.find((q) => q.i === i); return z ? z.largo : segs[i] ? Math.hypot(...segs[i].v) : 0; };
+  let h = '<div class="note" style="text-align:left;margin:8px 0">Cada pared con su largo y, en cada esquina, el giro. Si el dibujo dobla para el lado equivocado, tocá <b>⇄</b> en esa esquina y mirá cómo cambia. Las esquinas en <b style="color:#d84315">naranja</b> conviene revisarlas.</div><table class="rep"><tbody>';
+  const todos = segs.concat(PL.datos.cerrar && !PL.datos.cierreCurvo ? [{ cierre: true }] : []);
+  todos.forEach((sg, i) => {
+    const g = p.giros[i];
+    if (i > 0 && g) {
+      const ang = Math.abs(g.usado), txt = ang < 1 ? 'sigue derecho' : Math.round(ang) + '°';
+      h += `<tr${g.revisar ? ' style="background:rgba(216,67,21,.12)"' : ''}><td>${g.revisar ? '⚠ ' : ''}Esquina ${i + 1}</td><td>${txt}${g.manual ? ' ✎' : ''}</td><td><button class="bS rGiro" data-i="${i}" style="min-height:38px;padding:4px 10px">⇄</button> <input class="rAng" data-i="${i}" inputmode="decimal" placeholder="°" value="${G[i] != null ? Math.abs(G[i]) : ''}" style="width:56px;min-height:38px;border-radius:8px;text-align:center"></td></tr>`;
+    }
+    if (sg.cierre && !PL.datos.vc) { const z = p.piezas.find((q) => q.i === i); h += `<tr><td>Pared ${i + 1}</td><td colspan="2">${z ? metros(z.largo) : '—'} (cierra sola)</td></tr>`; }
+    else h += `<tr><td>Pared ${i + 1}</td><td colspan="2"><input class="rLargo" data-i="${i}" inputmode="decimal" value="${(L[i] != null ? L[i] : largo(i) || 0).toFixed(2).replace('.', ',')}" style="width:80px;min-height:38px;border-radius:8px;text-align:center"> m${L[i] != null ? ' ✎' : ''}</td></tr>`;
+  });
+  h += '</tbody></table>';
+  if (Object.keys(G).length || Object.keys(L).length) h += '<div class="row"><button class="bS" id="rReset">↺ Volver a lo medido</button></div>';
+  el.innerHTML = h; el.hidden = false;
+  const guardar = () => { PL.datos.ajustes = { giros: G, largos: L }; mostrarPlano(PL.datos, PL.titulo); };
+  el.querySelectorAll('.rGiro').forEach((b) => b.onclick = () => { const i = +b.dataset.i, u = p.giros[i].usado; G[i] = Math.abs(u) < 1 ? 90 : -u; guardar(); });
+  el.querySelectorAll('.rAng').forEach((b) => b.onchange = () => { const i = +b.dataset.i, v = parseFloat(String(b.value).replace(',', '.')); if (!(v >= 0 && v <= 180)) delete G[i]; else G[i] = (Math.sign(p.giros[i].usado) || 1) * v; guardar(); });
+  el.querySelectorAll('.rLargo').forEach((b) => b.onchange = () => { const i = +b.dataset.i, v = parseFloat(String(b.value).replace(',', '.')); if (v > 0.01 && v < 50) L[i] = v; else delete L[i]; guardar(); });
+  const r = $('rReset'); if (r) r.onclick = () => { delete PL.datos.ajustes; mostrarPlano(PL.datos, PL.titulo); };
+}
 $('bEjemplo').onclick = () => mostrarPlano(ejemploEsquinas(), 'Ejemplo: ambiente con pared curva');
 $('bPlano').onclick = async () => {
   let THREE; try { THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'); } catch { $('plEstado').textContent = 'No se pudo cargar el motor 3D. Revisá la conexión.'; return; }
   $('plEstado').textContent = '';
-  iniciarTrazado({ THREE, onError: (t) => { $('plEstado').textContent = t + ' Mandale una captura a The DOM.'; }, onFin: (datos) => { if (datos.segs.length) { mostrarPlano(datos, 'Plano'); $('resPlano').scrollIntoView({ behavior: 'smooth' }); } else $('plEstado').textContent = 'No se marcó ninguna pared. Probá de nuevo marcando las esquinas.'; } });
+  iniciarTrazado({ THREE, recto: $('plAng').value === 'recto', onError: (t) => { $('plEstado').textContent = t + ' Mandale una captura a The DOM.'; }, onFin: (datos) => { if (datos.segs.length) { mostrarPlano(datos, 'Plano'); $('resPlano').scrollIntoView({ behavior: 'smooth' }); } else $('plEstado').textContent = 'No se marcó ninguna pared. Probá de nuevo marcando las esquinas.'; } });
 };
 $('bPlDxf').onclick = () => PL.plano && bajar('plano-cinta-interior.dxf', new Blob([dxfPlano(PL.plano, PL.plano.aberturas || PL.datos.aberturas || [], PL.titulo || 'Plano')], { type: 'application/dxf' }));
 $('bPlSvg').onclick = () => bajar('plano-cinta-interior.svg', new Blob([PL.svg], { type: 'image/svg+xml' }));
