@@ -39,7 +39,7 @@ export async function iniciarTrazado({ THREE, onFin, onError }) {
   }
 
   // ── Estado ──
-  const S = { esq: [], segs: [], aberturas: [], acciones: [], curva: null, pend: null, cerrar: false, vc: null, perdido: false };
+  const S = { esq: [], segs: [], aberturas: [], acciones: [], curva: null, pend: null, cerrar: false, vc: null, perdido: false, retomar: false };
   let punto = null, piso = null, cam = null, rumbo = 0, viva = true, recorrido = 0, ultCam = null, listo = false, quieto = false;
   const alturas = [], hist = [];
   const mediana = (a) => { const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; };
@@ -53,7 +53,7 @@ export async function iniciarTrazado({ THREE, onFin, onError }) {
 
   function botones() {
     const n = S.esq.length;
-    $('tTrazar').textContent = !n ? '📍 Primera esquina' : S.curva ? '📍 Fin de la curva' : '📍 Esquina';
+    $('tTrazar').textContent = !n ? '📍 Primera esquina' : S.retomar ? '📍 Retomar en la última esquina' : S.curva ? '📍 Fin de la curva' : '📍 Esquina';
     $('tCurva').textContent = S.curva ? '✕ Cancelar curva' : '〰️ Curva';
     $('tCurva').classList.toggle('on', !!S.curva);
     $('tPuerta').textContent = S.pend && S.pend.tipo === 'puerta' ? 'Puerta: otro lado' : '🚪 Puerta';
@@ -65,6 +65,10 @@ export async function iniciarTrazado({ THREE, onFin, onError }) {
   $('tTrazar').onclick = () => {
     if (!listo || !punto || S.cerrar) return;
     const q = punto.slice();
+    if (S.retomar) { // después de perder la ubicación: la última esquina se vuelve a tomar desde acá, sin agregar pared
+      const e = S.esq[S.esq.length - 1]; e.raw = q; e.M = null; e.a = null; pedirAncla = S.esq.length - 1;
+      S.retomar = false; S.retomado = true; vib([20, 30, 20]); botones(); redibujar(); return;
+    }
     if (S.esq.length) {
       const a = ultima(), v = [q[0] - a[0], q[2] - a[2]];
       if (Math.hypot(...v) < 0.05) return; // doble toque en la misma esquina
@@ -94,7 +98,7 @@ export async function iniciarTrazado({ THREE, onFin, onError }) {
     if (S.esq.length < 3 && !(S.esq.length >= 2 && S.curva)) { estado('Faltan esquinas', 'Marcá al menos 3 esquinas para cerrar el plano'); return; }
     const a = ultima(), b = pos(0), v = [b[0] - a[0], b[2] - a[2]];
     if (S.curva) { S.segs.push({ tipo: 'curva', v, m: S.curva.m, cierre: true }); S.curva = null; S.vc = null; } // la última pared, curva, llega a la primera esquina
-    else S.vc = v;
+    else S.vc = S.retomado ? null : v; // si se perdió la ubicación en el camino, la primera esquina ya no es confiable: se cierra por geometría
     S.cerrar = true; S.acciones.push('cerrar'); vib([20, 40, 20]); botones(); redibujar();
   };
   $('tDeshacer').onclick = () => {
@@ -158,7 +162,9 @@ export async function iniciarTrazado({ THREE, onFin, onError }) {
     const ref = renderer.xr.getReferenceSpace(), vp = frame.getViewerPose(ref);
     if (!vp || vp.emulatedPosition) {
       S.perdido = true; quieto = false; hist.length = 0;
-      estado('Se perdió la ubicación', 'Volvé despacio a la última esquina marcada, con la cámara destapada'); renderer.render(escena, camara); return;
+      // Al perder la ubicación, el celular puede reubicarse corrido o girado: hay que volver a tomar la última esquina
+      if (S.esq.length && !S.cerrar && !S.retomar) { S.retomar = true; S.curva = null; S.pend = null; botones(); }
+      estado('Se perdió la ubicación', 'Volvé a la última esquina marcada, con la cámara destapada'); renderer.render(escena, camara); return;
     }
     S.perdido = false;
     // Anclas de las esquinas: si la cámara reajusta su mapa, la esquina se corrige (un salto de más de 30 cm se ignora)
@@ -222,6 +228,7 @@ export async function iniciarTrazado({ THREE, onFin, onError }) {
     // Mensajes
     const n = S.esq.length;
     if (!listo) estado('Ubicándose… ' + Math.min(99, Math.round(recorrido / 0.3 * 100)) + ' %', 'Mové el celular de lado a lado apuntando al piso');
+    else if (S.retomar) estado('Retomar', 'Se perdió la ubicación un momento. Apuntá a la última esquina que marcaste (punto amarillo en el mapa) y tocá 📍 Retomar');
     else if (S.pend) estado(S.pend.tipo === 'puerta' ? 'Puerta' : 'Ventana', 'Apuntá al otro lado y tocá de nuevo');
     else if (S.cerrar) estado('Plano cerrado · ' + fm(largoTotal() + (S.vc ? Math.hypot(...S.vc) : 0)), 'Tocá Terminar para ver el plano con sus medidas');
     else if (!n) estado(punto ? 'Listo' : 'Buscando el piso…', punto ? 'Apuntá a una esquina, donde la pared toca el piso, y tocá 📍 Primera esquina' : 'Mové el celular apuntando al piso');

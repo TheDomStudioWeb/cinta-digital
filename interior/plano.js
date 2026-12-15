@@ -286,19 +286,26 @@ export function armarPorEsquinas(segs, { cerrar: pedirCierre = false, cierreCurv
   if (cerrado && !cierreCurvo) S.push({ tipo: 'recta', v: vc ? vc.slice() : null, m: [], cierre: true });
   // vértices
   const V = [[0, 0]]; S.forEach((s, i) => { if (!s.v) { s.v = [-V[i][0], -V[i][1]]; } V.push([V[i][0] + s.v[0], V[i][1] + s.v[1]]); });
-  // 📐 escuadra: las rectas casi a 90° de la dirección principal se enderezan (se conserva su largo)
+  // 📐 escuadra encadenada: se mira el giro entre cada pared y la anterior (no la dirección absoluta). Si el giro está
+  //    a menos de 12° de 90° (o de seguir derecho), se lo deja exacto. Así se corrige la desviación de rumbo que la cámara
+  //    va acumulando al recorrer varios ambientes, sin tocar las paredes en ángulo de verdad (45°, ochavas).
+  //    Una curva se gira junto con lo que venía antes (su forma no cambia).
   if (escuadra) {
-    const rs = S.filter((s) => s.tipo === 'recta' && Math.hypot(...s.v) >= 0.3);
-    if (rs.length >= 2) {
-      let sx = 0, sy = 0; rs.forEach((s) => { const a = 4 * Math.atan2(s.v[1], s.v[0]), w = Math.hypot(...s.v); sx += Math.cos(a) * w; sy += Math.sin(a) * w; });
-      const th0 = Math.atan2(sy, sx) / 4;
-      S.forEach((s) => {
-        if (s.tipo !== 'recta') return; const L = Math.hypot(...s.v); if (L < 0.15) return;
-        const th = Math.atan2(s.v[1], s.v[0]); let df = th - th0; df -= Math.round(df / (Math.PI / 2)) * (Math.PI / 2);
-        if (Math.abs(df) < 6 * Math.PI / 180) { s.v = [L * Math.cos(th - df), L * Math.sin(th - df)]; s.escuadra = true; }
-      });
-      for (let i = 0; i < S.length; i++) V[i + 1] = [V[i][0] + S[i].v[0], V[i][1] + S[i].v[1]];
-    }
+    const rot = (q, a) => [q[0] * Math.cos(a) - q[1] * Math.sin(a), q[0] * Math.sin(a) + q[1] * Math.cos(a)];
+    let prevObs = null, prevFix = null, delta = 0;
+    S.forEach((s) => {
+      const L = Math.hypot(...s.v); if (L < 1e-6) return;
+      const th = Math.atan2(s.v[1], s.v[0]);
+      if (s.tipo === 'recta' && L >= 0.15 && prevObs !== null) {
+        let giro = th - prevObs; giro = Math.atan2(Math.sin(giro), Math.cos(giro));
+        const q = Math.round(giro / (Math.PI / 2)) * (Math.PI / 2), df = giro - q;
+        const nuevo = Math.abs(df) < 12 * Math.PI / 180 ? prevFix + q : prevFix + giro;
+        if (Math.abs(df) < 12 * Math.PI / 180) s.escuadra = true;
+        delta = nuevo - th; s.v = rot(s.v, delta); prevObs = th; prevFix = nuevo;
+      } else if (s.tipo === 'recta' && L >= 0.15) { prevObs = th; prevFix = th; delta = 0; }
+      else { s.v = rot(s.v, delta); s.m = s.m.map((q) => rot(q, delta)); } // curvas y paredes muy cortas: siguen el giro de lo anterior
+    });
+    for (let i = 0; i < S.length; i++) V[i + 1] = [V[i][0] + S[i].v[0], V[i][1] + S[i].v[1]];
   }
   // cierre: la diferencia entre donde termina y donde empezó se reparte a lo largo del recorrido
   const largos = S.map((s) => Math.hypot(...s.v)), total = largos.reduce((a, b) => a + b, 0) || 1;
@@ -324,6 +331,7 @@ export function armarPorEsquinas(segs, { cerrar: pedirCierre = false, cierreCurv
     acum += largos[i];
   });
   if (!cerrado && S.length) { const ult = corr(V[S.length], total); contorno.push(ult); W.push(ult); }
+  for (let i = piezas.length - 1; i >= 0; i--) if (piezas.length > 1 && piezas[i].tipo === 'recta' && piezas[i].largo < 0.01) piezas.splice(i, 1); // cierres de largo cero
   const abs = aberturas.map((x) => { const base = W[x.k] || [0, 0]; return { tipo: x.tipo, a: [base[0] + x.a[0], base[1] + x.a[1]], b: [base[0] + x.b[0], base[1] + x.b[1]] }; });
   const perimetro = piezas.reduce((t, pz) => t + (pz.tipo === 'recta' ? pz.largo : pz.arco), 0);
   return { contorno, cerrado, piezas, perimetro, area: cerrado ? area(contorno) : 0, error_cierre: errorCierre, aberturas: abs };
