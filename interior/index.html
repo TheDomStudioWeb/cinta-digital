@@ -84,6 +84,7 @@ a.volver{color:var(--ac);text-decoration:none;font-size:14px}
   <button role="tab" id="tPlano" aria-selected="false">🗺️ Plano</button>
   <button role="tab" id="tFoto" aria-selected="false">🖼️ Foto</button>
   <button role="tab" id="tNivel" aria-selected="false">🫧 Nivel</button>
+  <button role="tab" id="tContar" aria-selected="false">🔢 Contar</button>
 </div>
 
 <!-- ───────── Cámara AR ───────── -->
@@ -186,6 +187,27 @@ a.volver{color:var(--ac);text-decoration:none;font-size:14px}
 <b>Superficies oscuras y brillantes</b> (mesas laqueadas, vidrio, piso encerado): la cámara confunde los reflejos de las luces con detalles que están «debajo» de la superficie, y las medidas pueden salir hasta un 15 % más grandes. Apoyá una hoja, una revista o un repasador sobre la superficie, evitá que se reflejen luces fuertes, o usá <b>📏 Corregir con una medida conocida</b>: medí también algo de tamaño conocido (una hoja A4 mide 29,7 × 21 cm, una tarjeta 8,56 cm, una baldosa) y la app ajusta todo lo demás.<br><br>
 Con foto, la medida es correcta solo sobre el mismo plano que la referencia y con la foto tomada de frente; si la foto está inclinada, la medida se deforma.</div></details>
 
+<!-- ───────── Contador de objetos ───────── -->
+<section id="pContar" hidden>
+  <div class="card">
+    <div class="lbl">Cómo se usa</div>
+    <div class="note">1. Poné los objetos sobre una superficie <b>lisa y de otro color</b> (hoja blanca para clavos o tornillos, algo oscuro para fósforos o cosas claras), <b>separados</b> lo más posible.<br>
+    2. Sacá la foto <b>desde arriba</b>, con buena luz y sin tu sombra encima.<br>
+    3. La app los marca y los cuenta. Revisá: <b>tocá uno de más para sacarlo</b>, o <b>tocá donde falta uno para sumarlo</b>. Si dos se tocan, los cuenta por tamaño (×2, ×3).<br>
+    4. Si cuenta mal los grupos, tocá <b>👆 Ejemplo</b> y después un objeto suelto: ese es el tamaño de uno.</div>
+  </div>
+  <div class="row"><label class="bP" style="justify-content:center;border-radius:12px;padding:14px;font-weight:700;margin:0;cursor:pointer;text-align:center">📷 Sacar o elegir foto<input id="cnFoto" type="file" accept="image/*" capture="environment" hidden></label><button class="bS" id="cnEjemplo">Ver un ejemplo</button></div>
+  <div class="note" id="cnEstado"></div>
+  <div class="card" id="cnCard" hidden>
+    <div style="text-align:center"><span id="cnTotal" style="font-size:46px;font-weight:800;color:var(--ac)">0</span> <span style="font-size:18px;font-weight:700">objetos</span></div>
+    <div class="note" id="cnNota" style="text-align:center"></div>
+    <canvas id="cnCanvas" style="width:100%;height:auto;display:block;border-radius:10px;margin:8px 0;touch-action:manipulation"></canvas>
+    <label class="note" style="display:flex;gap:8px;align-items:center;text-align:left">Sensibilidad <input id="cnSens" type="range" min="0.5" max="1.6" step="0.05" value="1" style="flex:1"></label>
+    <div class="row"><button class="bS" id="cnModoEj">👆 Ejemplo</button><button class="bS" id="cnDeshacer">↶ Deshacer</button><button class="bS" id="cnReiniciar">Volver a contar</button></div>
+    <div class="row"><button class="bS" id="cnBajar">🖼️ Imagen con el conteo</button><button class="bS" id="cnCopiar">📋 Copiar</button></div>
+  </div>
+</section>
+
 <!-- ───────── Nivel e inclinómetro ───────── -->
 <section id="pNivel" hidden>
   <div class="card">
@@ -235,10 +257,11 @@ function bajar(nombre, blob) { const u = URL.createObjectURL(blob), a = document
 async function copiar(t, el) { try { await navigator.clipboard.writeText(t); el.textContent = '✓ Copiado'; } catch { el.textContent = 'No se pudo copiar'; } setTimeout(() => el.textContent = '📋 Copiar', 2000); }
 
 // Pestañas
-function pestaña(cual) { [['tAR', 'pAR'], ['tPlano', 'pPlano'], ['tFoto', 'pFoto'], ['tNivel', 'pNivel']].forEach(([t, p]) => { $(t).setAttribute('aria-selected', t === cual); $(p).hidden = t !== cual; }); try { history.replaceState(null, '', '#' + { tAR: 'medir', tPlano: 'plano', tFoto: 'foto', tNivel: 'nivel' }[cual]); } catch {} if (window.__nivel) window.__nivel(cual === 'tNivel'); }
+function pestaña(cual) { [['tAR', 'pAR'], ['tPlano', 'pPlano'], ['tFoto', 'pFoto'], ['tNivel', 'pNivel'], ['tContar', 'pContar']].forEach(([t, p]) => { $(t).setAttribute('aria-selected', t === cual); $(p).hidden = t !== cual; }); try { history.replaceState(null, '', '#' + { tAR: 'medir', tPlano: 'plano', tFoto: 'foto', tNivel: 'nivel', tContar: 'contar' }[cual]); } catch {} if (window.__nivel) window.__nivel(cual === 'tNivel'); }
 $('tAR').onclick = () => pestaña('tAR'); $('tPlano').onclick = () => pestaña('tPlano'); $('tNivel').onclick = () => pestaña('tNivel');
+$('tContar').onclick = () => pestaña('tContar');
 $('tFoto').onclick = () => pestaña('tFoto');
-if (location.hash === '#plano') pestaña('tPlano'); else if (location.hash === '#foto') pestaña('tFoto'); else if (location.hash === '#nivel') pestaña('tNivel');
+if (location.hash === '#plano') pestaña('tPlano'); else if (location.hash === '#foto') pestaña('tFoto'); else if (location.hash === '#nivel') pestaña('tNivel'); else if (location.hash === '#contar') pestaña('tContar');
 
 // ════════ CÁMARA AR (WebXR) ════════
 // Medidas: lista de cadenas de puntos (en metros, espacio del mundo AR)
@@ -654,6 +677,73 @@ $('bAR').onclick = async () => {
   });
   redibujar();
 };
+
+// ════════ CONTADOR DE OBJETOS ════════
+import { preparar as cnPreparar, detectar as cnDetectar, tocado as cnTocado } from './contar.js';
+(() => {
+  const CN = { P: null, R: null, img: null, sens: 1, unidad: null, quitados: new Set(), menos: new Map(), extras: [], hist: [], modoEj: false };
+  const total = () => CN.R ? CN.R.comps.reduce((t, c) => t + (CN.quitados.has(c.id) ? 0 : Math.max(0, c.k - (CN.menos.get(c.id) || 0))), 0) + CN.extras.length : 0;
+  function contar() {
+    CN.R = cnDetectar(CN.P, { sensibilidad: CN.sens, unidad: CN.unidad });
+    pintar();
+  }
+  function dibujar(g, W, H, escala) {
+    g.drawImage(CN.P.canvas, 0, 0, W, H);
+    let n = 0; const rr = Math.max(9, Math.min(W, H) / 70) * escala, fs = Math.round(rr * 1.05);
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 ' + fs + 'px system-ui,sans-serif';
+    const marca = (x, y, col, txt) => { g.beginPath(); g.arc(x, y, rr, 0, 2 * Math.PI); g.fillStyle = col; g.fill(); g.lineWidth = Math.max(1.5, rr / 6); g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = '#fff'; g.fillText(txt, x, y + 1); };
+    const k = W / CN.P.W;
+    CN.R.comps.forEach((c) => {
+      const x = c.x * k, y = c.y * k;
+      if (CN.quitados.has(c.id)) { g.strokeStyle = 'rgba(255,93,93,.9)'; g.lineWidth = rr / 4; g.beginPath(); g.moveTo(x - rr, y - rr); g.lineTo(x + rr, y + rr); g.moveTo(x + rr, y - rr); g.lineTo(x - rr, y + rr); g.stroke(); return; }
+      const kk = Math.max(0, c.k - (CN.menos.get(c.id) || 0)); if (!kk) return;
+      if (kk > 1) { g.strokeStyle = 'rgba(245,179,1,.95)'; g.lineWidth = rr / 4; g.strokeRect(c.x0 * k, c.y0 * k, (c.x1 - c.x0) * k, (c.y1 - c.y0) * k); }
+      n += kk; marca(x, y, kk > 1 ? 'rgba(214,140,0,.95)' : 'rgba(46,125,50,.92)', kk > 1 ? '×' + kk : String(n));
+    });
+    CN.extras.forEach((q) => { n++; marca(q.x * k, q.y * k, 'rgba(21,101,192,.95)', String(n)); });
+  }
+  function pintar() {
+    const c = $('cnCanvas'), W = CN.P.W, H = CN.P.H; c.width = W; c.height = H;
+    dibujar(c.getContext('2d'), W, H, 1);
+    const R = CN.R, grupos = R.comps.filter((q) => q.k > 1 && !CN.quitados.has(q.id)).length;
+    $('cnTotal').textContent = total(); $('cnCard').hidden = false;
+    $('cnNota').textContent = [grupos ? grupos + ' grupo' + (grupos > 1 ? 's' : '') + ' de objetos que se tocan (contados por tamaño)' : '', CN.extras.length ? CN.extras.length + ' sumado' + (CN.extras.length > 1 ? 's' : '') + ' a mano' : '', CN.quitados.size ? CN.quitados.size + ' sacado' + (CN.quitados.size > 1 ? 's' : '') + ' a mano' : '', CN.unidad ? 'tamaño de uno: el del ejemplo' : ''].filter(Boolean).join(' · ') || 'Revisá: tocá uno de más para sacarlo o donde falta para sumarlo.';
+    $('cnModoEj').textContent = CN.modoEj ? '👆 Tocá un objeto suelto…' : '👆 Ejemplo';
+  }
+  async function abrir(src) {
+    const im = new Image(); im.src = src;
+    try { await im.decode(); } catch { $('cnEstado').textContent = 'No se pudo abrir la imagen.'; return; }
+    $('cnEstado').textContent = 'Contando…'; await new Promise((r) => setTimeout(r, 30));
+    CN.P = cnPreparar(im); CN.unidad = null; CN.quitados = new Set(); CN.menos = new Map(); CN.extras = []; CN.hist = []; CN.modoEj = false;
+    contar(); $('cnEstado').textContent = ''; $('cnCard').scrollIntoView({ behavior: 'smooth' });
+  }
+  $('cnFoto').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const u = URL.createObjectURL(f); abrir(u).finally(() => setTimeout(() => URL.revokeObjectURL(u), 5000)); };
+  $('cnEjemplo').onclick = () => abrir('ejemplo-contar.jpg');
+  $('cnSens').oninput = () => { CN.sens = +$('cnSens').value; if (CN.P) { CN.quitados = new Set(); CN.menos = new Map(); contar(); } };
+  $('cnModoEj').onclick = () => { CN.modoEj = !CN.modoEj; if (CN.P) pintar(); };
+  $('cnReiniciar').onclick = () => { if (!CN.P) return; CN.unidad = null; CN.quitados = new Set(); CN.menos = new Map(); CN.extras = []; CN.hist = []; CN.sens = 1; $('cnSens').value = 1; contar(); };
+  $('cnDeshacer').onclick = () => { const h = CN.hist.pop(); if (!h) return; if (h.t === 'q') CN.quitados.delete(h.id); else if (h.t === 'r') CN.quitados.add(h.id); else if (h.t === 'm') { const v = (CN.menos.get(h.id) || 1) - 1; if (v) CN.menos.set(h.id, v); else CN.menos.delete(h.id); } else if (h.t === 'e') CN.extras.pop(); else if (h.t === 'x') CN.extras.splice(h.i, 0, h.q); pintar(); };
+  $('cnCanvas').onclick = (e) => {
+    if (!CN.R) return; const r = $('cnCanvas').getBoundingClientRect(), x = (e.clientX - r.left) / r.width * CN.P.W, y = (e.clientY - r.top) / r.height * CN.P.H;
+    const c = cnTocado(CN.R, x, y, Math.max(14, CN.P.W / 60));
+    if (CN.modoEj) { if (c) { CN.unidad = c.area; CN.modoEj = false; CN.quitados = new Set(); CN.menos = new Map(); contar(); } return; }
+    const ie = CN.extras.findIndex((q) => Math.hypot(q.x - x, q.y - y) < Math.max(14, CN.P.W / 60));
+    if (ie >= 0) { CN.hist.push({ t: 'x', i: ie, q: CN.extras[ie] }); CN.extras.splice(ie, 1); }
+    else if (c && CN.quitados.has(c.id)) { CN.quitados.delete(c.id); CN.hist.push({ t: 'r', id: c.id }); }
+    else if (c && c.k - (CN.menos.get(c.id) || 0) > 1) { CN.menos.set(c.id, (CN.menos.get(c.id) || 0) + 1); CN.hist.push({ t: 'm', id: c.id }); }
+    else if (c) { CN.quitados.add(c.id); CN.hist.push({ t: 'q', id: c.id }); }
+    else { CN.extras.push({ x, y }); CN.hist.push({ t: 'e' }); }
+    try { navigator.vibrate?.(10); } catch {} pintar();
+  };
+  $('cnBajar').onclick = () => {
+    if (!CN.R) return; const W = CN.P.W, H = CN.P.H, bar = Math.round(Math.max(56, H / 14)), c = document.createElement('canvas'); c.width = W; c.height = H + bar; const g = c.getContext('2d');
+    g.fillStyle = '#0e1116'; g.fillRect(0, 0, W, bar); g.fillStyle = '#f5b301'; g.font = '800 ' + Math.round(bar * 0.5) + 'px system-ui,sans-serif'; g.textBaseline = 'middle'; g.fillText(total() + ' objetos', bar * 0.3, bar / 2);
+    g.fillStyle = '#8a96a8'; g.font = Math.round(bar * 0.24) + 'px system-ui,sans-serif'; g.textAlign = 'right'; g.fillText('Cinta Interior · The DOM Studio Web · thedomstudioweb.github.io', W - bar * 0.3, bar / 2); g.textAlign = 'left';
+    g.save(); g.translate(0, bar); dibujar(g, W, H, 1); g.restore();
+    c.toBlob((b) => bajar('conteo-' + total() + '-objetos.png', b), 'image/png');
+  };
+  $('cnCopiar').onclick = (e) => copiar(total() + ' objetos (contados con Cinta Interior · The DOM Studio Web)', e.target);
+})();
 
 // ════════ NIVEL E INCLINÓMETRO ════════
 // Con la gravedad que mide el acelerómetro (filtrada): acostado da la inclinación en dos ejes (burbuja); de canto, el ángulo

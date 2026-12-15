@@ -142,3 +142,11 @@ Marcar 9 m con la cinta (3 tramos de 3 m), caminarlos normal y contar pasos. Lar
 ## Regla dibujada en Medir (15/12/2026)
 - Cada lado medido muestra marcas de regla sobre la cámara, como una cinta: cada 1 cm en lados de hasta 1,5 m (cada 5 cm en los más largos), marcas medianas cada 10 cm y grandes cada metro. Las marcas quedan apoyadas sobre la superficie medida (en una pared, sobre la pared). También en la línea viva mientras se mide.
 - **Regla como cinta (ajuste del 15/12/2026):** las marcas solas se veían poco; ahora cada lado medido se dibuja como una cinta amarilla de 2,5 cm apoyada sobre la superficie, con las marcas oscuras encima, siempre visible por delante de lo que hay atrás.
+
+## Contador de objetos (15/12/2026)
+- Pestaña **🔢 Contar** de Cinta Interior. Cuenta objetos en una foto: primero cosas cotidianas (clavos, tornillos, fósforos), después materiales.
+- **Cómo:** objetos sobre una superficie lisa de otro color (hoja blanca para metal, algo oscuro para cosas claras), separados lo más posible; foto desde arriba, buena luz, sin la sombra propia. La app marca cada objeto con un número.
+- **Cómo cuenta:** estima el fondo de cada zona (aguanta luz despareja), separa lo que se distingue del fondo por encima del ruido de la foto, agrupa lo que se toca y toma como tamaño de uno el del objeto mediano. Un grupo del doble de tamaño cuenta 2 (marcado en naranja «×2»). Todo se calcula en el celular.
+- **Revisar:** tocar un objeto marcado de más lo saca (o le resta uno si es un grupo); tocar donde falta uno lo suma (azul). «↶ Deshacer», «Volver a contar» y **Sensibilidad** (más alta = encuentra objetos más tenues). «👆 Ejemplo» y después un objeto suelto fija el tamaño de uno, para que los grupos se cuenten bien.
+- **Salida:** imagen con el conteo y los números (con la firma de The DOM) y copiar el total.
+- **Precisión:** en fotos de prueba simuladas (fósforos sueltos y cruzados, clavos, tornillos sobre fondo oscuro) contó exacto. En fotos reales falta probar: lo que más baja la precisión son objetos amontonados unos sobre otros, brillos del metal y sombras fuertes. Para materiales (caños, bolsas, ladrillos apilados) hará falta otra técnica.
