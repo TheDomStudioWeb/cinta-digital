@@ -155,6 +155,7 @@ $('bSave').onclick=()=>{const n=(prompt('Nombre de la medición:','terreno')||'t
   a.download=n+'.json';document.body.appendChild(a);a.click();a.remove();};
 $('bOpen').onclick=()=>$('iFile').click();
 $('iFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result),d=j.datos||j;
+  if(!Array.isArray(d.corners)&&(/cinta-interior/.test(j.app||'')||j.segs||j.medidas||j.ambientes)){e.target.value='';if(confirm('Ese archivo es de Cinta Interior (mediciones y planos adentro de un ambiente). ¿Abrir Cinta Interior? Ahí lo cargás con «Abrir guardado».'))location.href='interior/#plano';return;}
   if(!Array.isArray(d.corners))throw 0;if(S.corners.length&&!confirm('Esto reemplaza la medición actual. ¿Seguir?'))return;
   S=Object.assign({corners:[],sides:[],stepLen:.7,sens:1.5},d);tSteps=0;curPts=[];save();render();alert('Medición cargada: '+(j.nombre||f.name));}
   catch(x){alert('El archivo no es una medición de Cinta Digital');}e.target.value='';};r.readAsText(f);};$('bPt').onclick=()=>addPt(false);$('bMark').onclick=()=>mark(false);

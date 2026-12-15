@@ -97,7 +97,7 @@ a.volver{color:var(--ac);text-decoration:none;font-size:14px}
     5. <b>Borrar todo</b> limpia lo medido para empezar de cero (tocalo dos veces).</div>
   </div>
   <div class="row"><button class="bP" id="bAR">▶ Empezar a medir</button></div>
-  <div class="row"><label class="bS" style="justify-content:center;border-radius:12px;padding:12px;font-weight:700;margin:0;cursor:pointer;text-align:center">📂 Abrir medición guardada<input id="fAR" type="file" accept=".json,application/json" hidden></label></div>
+  <div class="row"><label class="bS" style="justify-content:center;border-radius:12px;padding:12px;font-weight:700;margin:0;cursor:pointer;text-align:center">📂 Abrir medición guardada<input id="fAR" type="file" accept=".json,application/json" multiple hidden></label></div>
   <div class="note" id="arEstado">Revisando si este teléfono puede medir con la cámara…</div>
   <div class="card" id="resAR" hidden>
     <div class="lbl">Mediciones</div>
@@ -120,7 +120,7 @@ a.volver{color:var(--ac);text-decoration:none;font-size:14px}
     6. Con la última esquina marcada, tocá <b>⟲ Cerrar plano</b> (une con la primera) y <b>Terminar</b>.</div>
   </div>
   <div class="row"><button class="bP" id="bPlano">▶ Empezar</button></div>
-  <div class="row"><button class="bS" id="bEjemplo">Ver un ejemplo</button><label class="bS" style="justify-content:center;border-radius:12px;padding:14px;font-weight:700;margin:0;cursor:pointer">📂 Abrir guardado<input id="fPlano" type="file" accept=".json,application/json" hidden></label></div>
+  <div class="row"><button class="bS" id="bEjemplo">Ver un ejemplo</button><label class="bS" style="justify-content:center;border-radius:12px;padding:14px;font-weight:700;margin:0;cursor:pointer">📂 Abrir guardado<input id="fPlano" type="file" accept=".json,application/json" multiple hidden></label></div>
   <div class="note" id="plEstado"></div>
   <div class="card" id="cjCard" hidden>
     <div class="lbl">🏠 Plano completo (varios ambientes)</div>
@@ -337,11 +337,11 @@ function textoAR() {
 $('bCopAR').onclick = (e) => copiar(textoAR(), e.target);
 $('bJsonAR').onclick = () => bajar('cinta-interior.json', new Blob([JSON.stringify({ app: 'cinta-interior', version: 1, fecha: new Date().toISOString(), unidad: 'm', medidas: AR.medidas.filter((m) => m.p.length > 1) }, null, 1)], { type: 'application/json' }));
 $('bBorAR').onclick = () => { AR.medidas = [{ p: [], cerrada: false }]; tablaAR(); };
-$('fAR').onchange = async (e) => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  try { const j = JSON.parse(await f.text()); if (!Array.isArray(j.medidas)) throw 0; AR.medidas = j.medidas.filter((m) => Array.isArray(m.p) && m.p.length > 1).map((m) => ({ p: m.p, cerrada: !!m.cerrada, aprox: !!m.aprox, plano: m.plano || null, ...(m.sobre ? { sobre: String(m.sobre) } : {}), ...(m.factor ? { factor: m.factor } : {}), ...(Array.isArray(m.v) ? { v: m.v } : {}), ...(m.vc ? { vc: m.vc } : {}) })); AR.medidas.push({ p: [], cerrada: false }); tablaAR(); $('resAR').scrollIntoView({ behavior: 'smooth' }); }
+$('fAR').onchange = (e) => { const fs = Array.from(e.target.files); e.target.value = ''; abrirArchivos(fs); };
+function abrirMedidas(j) {
+  try { if (!Array.isArray(j.medidas)) throw 0; AR.medidas = j.medidas.filter((m) => Array.isArray(m.p) && m.p.length > 1).map((m) => ({ p: m.p, cerrada: !!m.cerrada, aprox: !!m.aprox, plano: m.plano || null, ...(m.sobre ? { sobre: String(m.sobre) } : {}), ...(m.factor ? { factor: m.factor } : {}), ...(Array.isArray(m.v) ? { v: m.v } : {}), ...(m.vc ? { vc: m.vc } : {}) })); AR.medidas.push({ p: [], cerrada: false }); tablaAR(); $('resAR').scrollIntoView({ behavior: 'smooth' }); }
   catch { $('arEstado').textContent = 'Ese archivo no es una medición de Cinta Interior.'; }
-};
+}
 
 let soporta = false;
 (async () => {
@@ -642,10 +642,33 @@ $('bPlPng').onclick = () => { const im = new Image(); im.onload = () => { const 
 $('bPlJson').onclick = () => bajar('plano-cinta-interior.json', new Blob([JSON.stringify({ app: 'cinta-interior-plano', version: 2, fecha: new Date().toISOString(), unidad: 'm', ...PL.datos, piezas: PL.plano.piezas.map(({ puntos, ...r }) => r), superficie: PL.plano.area, perimetro: PL.plano.perimetro }, null, 1)], { type: 'application/json' }));
 $('bPlCop').onclick = (e) => copiar(textoPlano(), e.target);
 $('bPlBor').onclick = () => { PL.datos = PL.plano = null; $('resPlano').hidden = true; };
-$('fPlano').onchange = async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const j = JSON.parse(await f.text());
-    if (Array.isArray(j.segs)) mostrarPlano({ modo: 'esquinas', segs: j.segs, vc: j.vc || null, cerrar: !!j.cerrar, cierreCurvo: !!j.cierreCurvo, aberturas: j.aberturas || [], ...(j.alto > 0 ? { alto: j.alto } : {}) }, 'Plano guardado');
-    else if (Array.isArray(j.tramos)) mostrarPlano({ tramos: j.tramos, aberturas: j.aberturas || [], cerrar: !!j.cerrar }, 'Plano guardado');
-    else throw 0; } catch { $('plEstado').textContent = 'Ese archivo no es un plano de Cinta Interior.'; } };
+$('fPlano').onchange = (e) => { const fs = Array.from(e.target.files); e.target.value = ''; abrirArchivos(fs); };
+function abrirPlano(j) {
+  if (Array.isArray(j.segs)) mostrarPlano({ modo: 'esquinas', segs: j.segs, vc: j.vc || null, cerrar: !!j.cerrar, cierreCurvo: !!j.cierreCurvo, aberturas: j.aberturas || [], ...(j.alto > 0 ? { alto: j.alto } : {}) }, 'Plano guardado');
+  else mostrarPlano({ tramos: j.tramos, aberturas: j.aberturas || [], cerrar: !!j.cerrar }, 'Plano guardado');
+}
+/* Abrir archivos de Cinta desde cualquier botón: cada uno va a donde corresponde.
+   Mediciones → Medir · un plano → Plano · varios planos → Plano completo · plano completo → Plano completo */
+async function abrirArchivos(fs) {
+  if (!fs.length) return;
+  const L = [];
+  for (const f of fs) { try { L.push({ f, j: JSON.parse(await f.text()) }); } catch { L.push({ f, j: null }); } }
+  const tipo = (j) => !j ? '' : Array.isArray(j.ambientes) ? 'completo' : Array.isArray(j.segs) || Array.isArray(j.tramos) ? 'plano' : Array.isArray(j.medidas) ? 'medidas' : Array.isArray(j.corners) || (j.datos && Array.isArray(j.datos.corners)) ? 'terreno' : '';
+  const malos = L.filter((x) => !tipo(x.j)), planos = L.filter((x) => tipo(x.j) === 'plano'), med = L.find((x) => tipo(x.j) === 'medidas'), comp = L.find((x) => tipo(x.j) === 'completo');
+  const avisos = [];
+  if (L.some((x) => tipo(x.j) === 'terreno')) avisos.push('Los archivos de terreno (perímetro caminando) se abren en Cinta Digital, no en Cinta Interior.');
+  if (malos.length && malos.length !== L.filter((x) => tipo(x.j) === 'terreno').length) avisos.push(malos.filter((x) => tipo(x.j) !== 'terreno').map((x) => x.f.name).join(', ') + ': no es un archivo de Cinta.');
+  if (comp) { pestaña('tPlano'); cjCargar(comp.j); cjGuardar(); cjPintar(); $('cjCard').scrollIntoView({ behavior: 'smooth' }); }
+  else if (planos.length > 1) {
+    pestaña('tPlano'); planos.forEach((x) => { const err = cjSumar(x.f.name.replace(/\.json$/i, '').replace(/[_-]+/g, ' ').replace(/^plano cinta interior ?/i, '') || 'Ambiente ' + (CJ.ambs.length + 1), x.j); if (err) avisos.push(x.f.name + ': ' + err); });
+    let unidos = false; if (!CJ.uniones.length && CJ.ambs.length > 1) { const r = proponerUniones(CJ.ambs); CJ.uniones = r.uniones; CJ.raiz = r.raiz; unidos = true; }
+    cjGuardar(); cjPintar(); $('cjCard').scrollIntoView({ behavior: 'smooth' });
+    avisos.unshift(planos.length + ' planos sumados al plano completo' + (unidos ? ' y unidos por sus puertas: revisá las uniones.' : ': tocá ✨ Armar solo para unirlos.'));
+  } else if (planos.length === 1) { pestaña('tPlano'); abrirPlano(planos[0].j); $('resPlano').scrollIntoView({ behavior: 'smooth' }); }
+  if (med) { if (!comp && !planos.length) pestaña('tAR'); abrirMedidas(med.j); }
+  const dest = comp || planos.length ? (planos.length > 1 || comp ? 'cjNota' : 'plEstado') : 'arEstado';
+  if (avisos.length) $(dest).textContent = avisos.join(' ');
+}
 
 // ════════ PLANO COMPLETO (varios ambientes unidos por sus puertas) ════════
 const CJ = { ambs: [], uniones: [], raiz: 0, giro: 0, svg: '', conj: null, alto: null };
