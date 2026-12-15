@@ -98,7 +98,7 @@ export async function iniciarTrazado({ THREE, onFin, onError }) {
       const a = ultima(), v = rot([q[0] - a[0], q[2] - a[2]], S.rot);
       if (Math.hypot(...v) < 0.05) return; // doble toque en la misma esquina
       if (S.curva) { S.segs.push({ tipo: 'curva', v, m: S.curva.m }); S.curva = null; }
-      else S.segs.push({ tipo: 'recta', v });
+      else S.segs.push({ tipo: 'recta', v, ...(S.retomado && S.esq.length - 1 === S.base ? { r: 1 } : {}) }); // r: primera pared después de retomar
     }
     S.esq.push({ raw: q, a: null, M: null, f: fuenteMira || 'piso' }); pedirAncla = S.esq.length - 1;
     S.acciones.push('esq'); vib(20); botones(); redibujar();
@@ -148,6 +148,9 @@ export async function iniciarTrazado({ THREE, onFin, onError }) {
     if (a === 'abertura') S.aberturas.pop();
     else if (a === 'cerrar') { S.cerrar = false; S.vc = null; const u = S.segs[S.segs.length - 1]; if (u && u.cierre) S.segs.pop(); }
     else if (a === 'esq') { S.esq.pop(); if (S.segs.length >= S.esq.length && S.esq.length) S.segs.pop(); if (!S.esq.length) S.segs.length = 0; }
+    // Si se deshace hasta antes de donde se retomó, esas esquinas son de la ubicación vieja: hay que retomar de nuevo
+    // en la última que queda (si no, las paredes nuevas salen giradas respecto de las viejas).
+    if (a === 'esq' && S.base > 0 && S.esq.length && S.esq.length - 1 < S.base) { S.base = S.esq.length - 1; S.retomar = 1; S.curva = null; S.pend = null; }
     botones(); redibujar();
   };
   $('tSalir').onclick = () => { if (viva) terminar(); };
@@ -340,7 +343,7 @@ export async function iniciarTrazado({ THREE, onFin, onError }) {
   let entregado = false;
   function entregar() {
     if (entregado) return; entregado = true;
-    const segs = S.segs.filter((s) => !s.cierre).map((s) => ({ tipo: s.tipo, v: s.v, ...(s.tipo === 'curva' ? { m: s.m } : {}) }));
+    const segs = S.segs.filter((s) => !s.cierre).map((s) => ({ tipo: s.tipo, v: s.v, ...(s.r ? { r: 1 } : {}), ...(s.tipo === 'curva' ? { m: s.m } : {}) }));
     const cierreCurvo = S.segs.find((s) => s.cierre);
     if (cierreCurvo) segs.push({ tipo: 'curva', v: cierreCurvo.v, m: cierreCurvo.m });
     onFin({ modo: 'esquinas', segs, vc: cierreCurvo ? null : S.vc, cerrar: S.cerrar && !cierreCurvo, cierreCurvo: !!cierreCurvo, aberturas: S.aberturas, fuentes: S.esq.map((e) => e.f || 'piso'), perdidas: S.perdidas || 0, ...(S.alto ? { alto: S.alto } : {}) });

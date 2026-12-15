@@ -281,7 +281,7 @@ export function ejemplo() {
    segs: [{ tipo: 'recta', v: [dx,dz] } | { tipo: 'curva', v: [dx,dz], m: [[dx,dz]…] (respecto de la esquina de inicio) }]
    vc: vector de cierre (última esquina → primera) medido al cerrar; aberturas: [{ tipo, k, a: [dx,dz], b: [dx,dz] }] respecto de la esquina k. */
 export function armarPorEsquinas(segs, { cerrar: pedirCierre = false, cierreCurvo = false, vc = null, aberturas = [], escuadra = true, derecho = true } = {}) {
-  const S = segs.map((s) => ({ tipo: s.tipo, v: s.v.slice(), m: (s.m || []).map((q) => q.slice()) }));
+  const S = segs.map((s) => ({ tipo: s.tipo, v: s.v.slice(), m: (s.m || []).map((q) => q.slice()), ...(s.r ? { r: 1 } : {}) }));
   const cerrado = (pedirCierre || cierreCurvo) && S.length >= 2;
   if (cerrado && !cierreCurvo) S.push({ tipo: 'recta', v: vc ? vc.slice() : null, m: [], cierre: true });
   // vértices
@@ -299,8 +299,10 @@ export function armarPorEsquinas(segs, { cerrar: pedirCierre = false, cierreCurv
       if (s.tipo === 'recta' && L >= 0.15 && prevObs !== null) {
         let giro = th - prevObs; giro = Math.atan2(Math.sin(giro), Math.cos(giro));
         const q = Math.round(giro / (Math.PI / 2)) * (Math.PI / 2), df = giro - q;
-        const nuevo = Math.abs(df) < 12 * Math.PI / 180 ? prevFix + q : prevFix + giro;
-        if (Math.abs(df) < 12 * Math.PI / 180) s.escuadra = true;
+        // Después de perder la ubicación el rumbo puede quedar corrido unos grados más: se tolera hasta 25°
+        const lim = (s.r ? 25 : 12) * Math.PI / 180;
+        const nuevo = Math.abs(df) < lim ? prevFix + q : prevFix + giro;
+        if (Math.abs(df) < lim) s.escuadra = true;
         delta = nuevo - th; s.v = rot(s.v, delta); prevObs = th; prevFix = nuevo;
       } else if (s.tipo === 'recta' && L >= 0.15) { prevObs = th; prevFix = th; delta = 0; }
       else { s.v = rot(s.v, delta); s.m = s.m.map((q) => rot(q, delta)); } // curvas y paredes muy cortas: siguen el giro de lo anterior
