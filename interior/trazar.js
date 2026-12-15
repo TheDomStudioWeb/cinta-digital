@@ -39,7 +39,10 @@ export async function iniciarTrazado({ THREE, onFin, onError }) {
   }
 
   // ── Estado ──
-  const S = { esq: [], segs: [], aberturas: [], acciones: [], curva: null, pend: null, cerrar: false, vc: null, perdido: false, retomar: false };
+  const S = { esq: [], segs: [], aberturas: [], acciones: [], curva: null, pend: null, cerrar: false, vc: null, perdido: false, retomar: 0, rot: 0, base: 0 };
+  // rot: giro (radianes) que se aplica a todo lo medido después de retomar, para que siga alineado con lo anterior.
+  // base: primera esquina medida en el marco actual de la cámara (las anteriores quedaron en el marco viejo).
+  const rot = (q, a) => [q[0] * Math.cos(a) - q[1] * Math.sin(a), q[0] * Math.sin(a) + q[1] * Math.cos(a)];
   let punto = null, piso = null, cam = null, rumbo = 0, viva = true, recorrido = 0, ultCam = null, listo = false, quieto = false;
   const alturas = [], hist = [];
   const mediana = (a) => { const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; };
@@ -53,7 +56,7 @@ export async function iniciarTrazado({ THREE, onFin, onError }) {
 
   function botones() {
     const n = S.esq.length;
-    $('tTrazar').textContent = !n ? '📍 Primera esquina' : S.retomar ? '📍 Retomar en la última esquina' : S.curva ? '📍 Fin de la curva' : '📍 Esquina';
+    $('tTrazar').textContent = !n ? '📍 Primera esquina' : S.retomar === 1 ? '📍 Retomar en la última esquina' : S.retomar === 2 ? '📍 Punto sobre la última pared' : S.curva ? '📍 Fin de la curva' : '📍 Esquina';
     $('tCurva').textContent = S.curva ? '✕ Cancelar curva' : '〰️ Curva';
     $('tCurva').classList.toggle('on', !!S.curva);
     $('tPuerta').textContent = S.pend && S.pend.tipo === 'puerta' ? 'Puerta: otro lado' : '🚪 Puerta';
@@ -65,12 +68,20 @@ export async function iniciarTrazado({ THREE, onFin, onError }) {
   $('tTrazar').onclick = () => {
     if (!listo || !punto || S.cerrar) return;
     const q = punto.slice();
-    if (S.retomar) { // después de perder la ubicación: la última esquina se vuelve a tomar desde acá, sin agregar pared
-      const e = S.esq[S.esq.length - 1]; e.raw = q; e.M = null; e.a = null; pedirAncla = S.esq.length - 1;
-      S.retomar = false; S.retomado = true; vib([20, 30, 20]); botones(); redibujar(); return;
+    if (S.retomar === 1) { // después de perder la ubicación: 1) la última esquina se vuelve a tomar desde acá
+      const e = S.esq[S.esq.length - 1]; e.raw = q; e.M = null; e.a = null; pedirAncla = S.esq.length - 1; S.base = S.esq.length - 1; S.retomado = true;
+      const u = S.segs[S.segs.length - 1];
+      S.retomar = u && u.tipo === 'recta' && Math.hypot(...u.v) >= 0.5 ? 2 : 0; // 2) si hay una pared recta antes, se recupera también el rumbo
+      vib([20, 30, 20]); botones(); redibujar(); return;
+    }
+    if (S.retomar === 2) { // punto sobre la última pared: su dirección vista ahora contra la que se había medido da el giro
+      const a = ultima(), obs = [a[0] - q[0], a[2] - q[2]];
+      if (Math.hypot(...obs) < 0.3) { estado('Más lejos', 'Apuntá a un punto de la última pared a más de 30 cm de la esquina'); return; }
+      const u = S.segs[S.segs.length - 1].v; let g = Math.atan2(u[1], u[0]) - Math.atan2(obs[1], obs[0]); g = Math.atan2(Math.sin(g), Math.cos(g));
+      S.rot = g; S.retomar = 0; vib([20, 30, 20]); botones(); redibujar(); return;
     }
     if (S.esq.length) {
-      const a = ultima(), v = [q[0] - a[0], q[2] - a[2]];
+      const a = ultima(), v = rot([q[0] - a[0], q[2] - a[2]], S.rot);
       if (Math.hypot(...v) < 0.05) return; // doble toque en la misma esquina
       if (S.curva) { S.segs.push({ tipo: 'curva', v, m: S.curva.m }); S.curva = null; }
       else S.segs.push({ tipo: 'recta', v });
@@ -86,9 +97,9 @@ export async function iniciarTrazado({ THREE, onFin, onError }) {
   };
   const abertura = (tipo) => {
     if (!punto || !S.esq.length) return;
-    const k = S.esq.length - 1, b0 = pos(k), off = [punto[0] - b0[0], punto[2] - b0[2]];
+    const k = S.esq.length - 1, b0 = pos(k), off = rot([punto[0] - b0[0], punto[2] - b0[2]], S.rot);
     if (!S.pend || S.pend.tipo !== tipo) S.pend = { tipo, k, a: off };
-    else { S.aberturas.push({ tipo, k: S.pend.k, a: S.pend.a, b: [punto[0] - pos(S.pend.k)[0], punto[2] - pos(S.pend.k)[2]] }); S.acciones.push('abertura'); S.pend = null; }
+    else { S.aberturas.push({ tipo, k: S.pend.k, a: S.pend.a, b: rot([punto[0] - pos(S.pend.k)[0], punto[2] - pos(S.pend.k)[2]], S.rot) }); S.acciones.push('abertura'); S.pend = null; }
     vib(15); botones();
   };
   $('tPuerta').onclick = () => abertura('puerta');
@@ -96,7 +107,7 @@ export async function iniciarTrazado({ THREE, onFin, onError }) {
   $('tCerrar').onclick = () => {
     if (S.cerrar) { S.cerrar = false; S.vc = null; if (S.acciones[S.acciones.length - 1] === 'cerrar') S.acciones.pop(); const u = S.segs[S.segs.length - 1]; if (u && u.cierre) S.segs.pop(); botones(); redibujar(); return; }
     if (S.esq.length < 3 && !(S.esq.length >= 2 && S.curva)) { estado('Faltan esquinas', 'Marcá al menos 3 esquinas para cerrar el plano'); return; }
-    const a = ultima(), b = pos(0), v = [b[0] - a[0], b[2] - a[2]];
+    const a = ultima(), b = pos(0), v = rot([b[0] - a[0], b[2] - a[2]], S.rot);
     if (S.curva) { S.segs.push({ tipo: 'curva', v, m: S.curva.m, cierre: true }); S.curva = null; S.vc = null; } // la última pared, curva, llega a la primera esquina
     else S.vc = S.retomado ? null : v; // si se perdió la ubicación en el camino, la primera esquina ya no es confiable: se cierra por geometría
     S.cerrar = true; S.acciones.push('cerrar'); vib([20, 40, 20]); botones(); redibujar();
@@ -117,10 +128,10 @@ export async function iniciarTrazado({ THREE, onFin, onError }) {
   function redibujar() {
     grupoEsq.clear();
     const pts = [];
-    S.esq.forEach((_, k) => { const q = pos(k); const s = new THREE.Mesh(geoEsq, matEsq); s.position.set(...q); grupoEsq.add(s); });
+    S.esq.forEach((_, k) => { if (k < S.base) return; const q = pos(k); const s = new THREE.Mesh(geoEsq, matEsq); s.position.set(...q); grupoEsq.add(s); });
     // paredes: de cada esquina a la siguiente (las curvas con sus puntos)
     S.segs.forEach((s, i) => {
-      if (i >= S.esq.length) return; const a = pos(i);
+      if (i >= S.esq.length || i < S.base) return; const a = pos(i);
       pts.push(new THREE.Vector3(a[0], a[1] + 0.005, a[2]));
       (s.m || []).forEach((q) => pts.push(new THREE.Vector3(a[0] + q[0], a[1] + 0.005, a[2] + q[1])));
     });
@@ -133,26 +144,31 @@ export async function iniciarTrazado({ THREE, onFin, onError }) {
   function dibujarMini() {
     const W = mini.width = mini.clientWidth * devicePixelRatio, H = mini.height = mini.clientHeight * devicePixelRatio;
     mx.clearRect(0, 0, W, H); mx.fillStyle = 'rgba(14,17,22,.78)'; mx.fillRect(0, 0, W, H);
-    const P = S.esq.map((_, k) => pos(k)), todos = P.map((q) => [q[0], q[2]]);
-    if (S.curva && P.length) S.curva.m.forEach((q) => todos.push([P[P.length - 1][0] + q[0], P[P.length - 1][2] + q[1]]));
-    if (cam) todos.push(cam); if (punto) todos.push([punto[0], punto[2]]);
+    // Todo se dibuja con lo guardado (lados ya corregidos de rumbo), empezando en la primera esquina
+    const n = S.esq.length, V = [[0, 0]];
+    S.segs.forEach((s) => { if (!s.cierre) V.push([V[V.length - 1][0] + s.v[0], V[V.length - 1][1] + s.v[1]]); });
+    const ult = V[Math.min(V.length, n) - 1] || [0, 0], a0 = n ? ultima() : null;
+    const rel = (q) => { const r = rot([q[0] - a0[0], q[1] - a0[2]], S.rot); return [ult[0] + r[0], ult[1] + r[1]]; };
+    const vivo = n && punto && !S.retomar ? rel([punto[0], punto[2]]) : null, yo = n && cam ? rel(cam) : cam;
+    const todos = V.slice(0, Math.max(1, n)).slice(); if (S.curva) S.curva.m.forEach((q) => todos.push([ult[0] + q[0], ult[1] + q[1]]));
+    if (yo) todos.push(yo); if (vivo) todos.push(vivo); if (!n && punto) todos.push([punto[0], punto[2]]);
     if (!todos.length) return;
     const x0 = Math.min(...todos.map((p) => p[0])), x1 = Math.max(...todos.map((p) => p[0])), z0 = Math.min(...todos.map((p) => p[1])), z1 = Math.max(...todos.map((p) => p[1]));
     const lado = Math.max(x1 - x0, z1 - z0, 2), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, m = 14 * devicePixelRatio, k = (Math.min(W, H) - 2 * m) / lado;
     const X = (x) => W / 2 + (x - cx) * k, Z = (z) => H / 2 + (z - cz) * k;
     mx.lineJoin = mx.lineCap = 'round'; mx.strokeStyle = '#f5b301'; mx.lineWidth = 3 * devicePixelRatio;
-    const linea = (a, mids, b) => { mx.beginPath(); mx.moveTo(X(a[0]), Z(a[2])); (mids || []).forEach((q) => mx.lineTo(X(a[0] + q[0]), Z(a[2] + q[1]))); if (b) mx.lineTo(X(b[0]), Z(b[2])); mx.stroke(); };
-    S.segs.forEach((s, i) => { if (i + 1 < P.length) linea(P[i], s.m, P[i + 1]); else if (s.cierre || S.cerrar) linea(P[i], s.m, P[0]); });
-    if (S.curva && P.length) linea(P[P.length - 1], S.curva.m, punto);
-    else if (P.length && punto && !S.cerrar) { mx.setLineDash([4 * devicePixelRatio, 4 * devicePixelRatio]); mx.strokeStyle = '#fff'; mx.lineWidth = 2 * devicePixelRatio; linea(P[P.length - 1], null, punto); mx.setLineDash([]); }
-    if (S.cerrar && S.vc && P.length) { mx.strokeStyle = '#f5b301'; mx.lineWidth = 3 * devicePixelRatio; linea(P[P.length - 1], null, P[0]); }
-    S.aberturas.forEach((a) => { const b0 = P[a.k]; if (!b0) return; mx.strokeStyle = a.tipo === 'puerta' ? '#3ecf8e' : '#4aa3ff'; mx.lineWidth = 6 * devicePixelRatio; mx.beginPath(); mx.moveTo(X(b0[0] + a.a[0]), Z(b0[2] + a.a[1])); mx.lineTo(X(b0[0] + a.b[0]), Z(b0[2] + a.b[1])); mx.stroke(); });
-    P.forEach((q, i) => { mx.fillStyle = i ? '#f5b301' : '#3ecf8e'; mx.beginPath(); mx.arc(X(q[0]), Z(q[2]), 4 * devicePixelRatio, 0, 7); mx.fill(); });
-    if (cam) { // vos, con la dirección hacia donde mirás
-      const px = X(cam[0]), pz = Z(cam[1]), r = 6 * devicePixelRatio;
-      mx.fillStyle = '#fff'; mx.beginPath(); mx.moveTo(px + Math.sin(rumbo) * r * 2, pz - Math.cos(rumbo) * r * 2); mx.lineTo(px + Math.sin(rumbo + 2.5) * r, pz - Math.cos(rumbo + 2.5) * r); mx.lineTo(px + Math.sin(rumbo - 2.5) * r, pz - Math.cos(rumbo - 2.5) * r); mx.closePath(); mx.fill();
+    const linea = (a, mids, b) => { mx.beginPath(); mx.moveTo(X(a[0]), Z(a[1])); (mids || []).forEach((q) => mx.lineTo(X(a[0] + q[0]), Z(a[1] + q[1]))); if (b) mx.lineTo(X(b[0]), Z(b[1])); mx.stroke(); };
+    S.segs.forEach((s, i) => { if (s.cierre) linea(V[i], s.m, V[0]); else if (i + 1 < V.length) linea(V[i], s.m, V[i + 1]); });
+    if (S.cerrar && !S.segs.some((s) => s.cierre) && n) linea(ult, null, V[0]);
+    if (S.curva && n) linea(ult, S.curva.m, vivo);
+    else if (n && vivo && !S.cerrar) { mx.setLineDash([4 * devicePixelRatio, 4 * devicePixelRatio]); mx.strokeStyle = '#fff'; mx.lineWidth = 2 * devicePixelRatio; linea(ult, null, vivo); mx.setLineDash([]); }
+    S.aberturas.forEach((a) => { const b0 = V[a.k]; if (!b0) return; mx.strokeStyle = a.tipo === 'puerta' ? '#3ecf8e' : '#4aa3ff'; mx.lineWidth = 6 * devicePixelRatio; mx.beginPath(); mx.moveTo(X(b0[0] + a.a[0]), Z(b0[1] + a.a[1])); mx.lineTo(X(b0[0] + a.b[0]), Z(b0[1] + a.b[1])); mx.stroke(); });
+    V.slice(0, n).forEach((q, i) => { mx.fillStyle = i ? '#f5b301' : '#3ecf8e'; mx.beginPath(); mx.arc(X(q[0]), Z(q[1]), (i === n - 1 ? 6 : 4) * devicePixelRatio, 0, 7); mx.fill(); });
+    if (yo) { // vos, con la dirección hacia donde mirás
+      const px = X(yo[0]), pz = Z(yo[1]), r = 6 * devicePixelRatio, ru = rumbo + (n ? S.rot : 0);
+      mx.fillStyle = '#fff'; mx.beginPath(); mx.moveTo(px + Math.sin(ru) * r * 2, pz - Math.cos(ru) * r * 2); mx.lineTo(px + Math.sin(ru + 2.5) * r, pz - Math.cos(ru + 2.5) * r); mx.lineTo(px + Math.sin(ru - 2.5) * r, pz - Math.cos(ru - 2.5) * r); mx.closePath(); mx.fill();
     }
-    if (punto) { mx.strokeStyle = '#fff'; mx.lineWidth = 2 * devicePixelRatio; mx.beginPath(); mx.arc(X(punto[0]), Z(punto[2]), 4 * devicePixelRatio, 0, 7); mx.stroke(); }
+    if (vivo) { mx.strokeStyle = '#fff'; mx.lineWidth = 2 * devicePixelRatio; mx.beginPath(); mx.arc(X(vivo[0]), Z(vivo[1]), 4 * devicePixelRatio, 0, 7); mx.stroke(); }
     mx.fillStyle = '#e8edf3'; mx.fillRect(m, H - m, k, 2 * devicePixelRatio); mx.font = `${10 * devicePixelRatio}px system-ui`; mx.fillText('1 m', m, H - m - 4 * devicePixelRatio);
   }
   let ultMini = 0;
@@ -163,7 +179,7 @@ export async function iniciarTrazado({ THREE, onFin, onError }) {
     if (!vp || vp.emulatedPosition) {
       S.perdido = true; quieto = false; hist.length = 0;
       // Al perder la ubicación, el celular puede reubicarse corrido o girado: hay que volver a tomar la última esquina
-      if (S.esq.length && !S.cerrar && !S.retomar) { S.retomar = true; S.curva = null; S.pend = null; botones(); }
+      if (S.esq.length && !S.cerrar && !S.retomar) { S.retomar = 1; S.curva = null; S.pend = null; botones(); }
       estado('Se perdió la ubicación', 'Volvé a la última esquina marcada, con la cámara destapada'); renderer.render(escena, camara); return;
     }
     S.perdido = false;
@@ -212,7 +228,7 @@ export async function iniciarTrazado({ THREE, onFin, onError }) {
 
     // Curva en curso: un punto cada 3 cm, respecto de la esquina donde empezó
     if (S.curva && punto && S.esq.length) {
-      const a = ultima(), off = [punto[0] - a[0], punto[2] - a[2]], u = S.curva.m[S.curva.m.length - 1];
+      const a = ultima(), off = rot([punto[0] - a[0], punto[2] - a[2]], S.rot), u = S.curva.m[S.curva.m.length - 1];
       if (!u || Math.hypot(off[0] - u[0], off[1] - u[1]) >= 0.03) { if (!u || Math.hypot(off[0] - u[0], off[1] - u[1]) < 0.6) S.curva.m.push(off); }
     }
     // Línea viva desde la última esquina hasta la mira
@@ -228,7 +244,8 @@ export async function iniciarTrazado({ THREE, onFin, onError }) {
     // Mensajes
     const n = S.esq.length;
     if (!listo) estado('Ubicándose… ' + Math.min(99, Math.round(recorrido / 0.3 * 100)) + ' %', 'Mové el celular de lado a lado apuntando al piso');
-    else if (S.retomar) estado('Retomar', 'Se perdió la ubicación un momento. Apuntá a la última esquina que marcaste (punto amarillo en el mapa) y tocá 📍 Retomar');
+    else if (S.retomar === 1) estado('Retomar · paso 1 de 2', 'Se perdió la ubicación. Apuntá a la última esquina que marcaste (punto amarillo del mapa) y tocá 📍');
+    else if (S.retomar === 2) estado('Retomar · paso 2 de 2', 'Ahora apuntá a la base de la última pared, lo más lejos posible de esa esquina (hacia la anterior), y tocá 📍. Así se recupera el rumbo');
     else if (S.pend) estado(S.pend.tipo === 'puerta' ? 'Puerta' : 'Ventana', 'Apuntá al otro lado y tocá de nuevo');
     else if (S.cerrar) estado('Plano cerrado · ' + fm(largoTotal() + (S.vc ? Math.hypot(...S.vc) : 0)), 'Tocá Terminar para ver el plano con sus medidas');
     else if (!n) estado(punto ? 'Listo' : 'Buscando el piso…', punto ? 'Apuntá a una esquina, donde la pared toca el piso, y tocá 📍 Primera esquina' : 'Mové el celular apuntando al piso');
