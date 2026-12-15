@@ -239,7 +239,20 @@ export async function iniciarTrazado({ THREE, onFin, onError }) {
     }
     if (S.techo && piso !== null) {
       let y = null;
-      for (const h of hits) { const H = h.getPose(ref).transform.matrix; if (Math.abs(H[5]) < 0.35 || H[5] < -0.9) { y = H[13]; break; } }
+      // Primero, por geometría: la línea de la cámara cortada con las paredes ya marcadas (verticales, entre dos esquinas).
+      // No necesita que la cámara «vea» el techo: se puede apuntar a la línea de arriba de la pared de enfrente desde lejos,
+      // sin levantar tanto el celular (mirar al techo liso hace perder la ubicación).
+      const o = [M[12], M[13], M[14]], dd = [-M[8], -M[9], -M[10]]; let mejor = null;
+      for (let k = Math.max(S.base, 1); k < S.esq.length; k++) {
+        const a = pos(k - 1), b = pos(k), ux = b[0] - a[0], uz = b[2] - a[2], L = Math.hypot(ux, uz); if (L < 0.4) continue;
+        const nx = -uz / L, nz = ux / L, den = nx * dd[0] + nz * dd[2]; if (Math.abs(den) < 0.15) continue;
+        const tt = (nx * (a[0] - o[0]) + nz * (a[2] - o[2])) / den; if (tt < 0.5 || tt > 12) continue;
+        const q = [o[0] + dd[0] * tt, o[1] + dd[1] * tt, o[2] + dd[2] * tt], s = ((q[0] - a[0]) * ux + (q[2] - a[2]) * uz) / (L * L);
+        if (s < 0.05 || s > 0.95) continue;
+        if (!mejor || tt < mejor.tt) mejor = { tt, y: q[1] };
+      }
+      if (mejor) y = mejor.y;
+      if (y === null) for (const h of hits) { const H = h.getPose(ref).transform.matrix; if (Math.abs(H[5]) < 0.35 || H[5] < -0.9) { y = H[13]; break; } }
       if (y === null && hitsP.length) y = hitsP[0].getPose(ref).transform.position.y;
       const a = y === null ? null : y - piso;
       if (a !== null && a > 1.8 && a < 6) { altos.push(a); if (altos.length > 20) altos.shift(); }
@@ -283,7 +296,7 @@ export async function iniciarTrazado({ THREE, onFin, onError }) {
     // Mensajes
     const n = S.esq.length;
     if (S.antep !== null) estado('Antepecho · ' + (antVivo === null ? '—' : fm(antVivo)), antVivo === null ? 'Apuntá al borde de abajo de la ventana, sobre la pared (o al piso si llega hasta abajo)' : 'Si el número se queda quieto, tocá 📍 Fijar antepecho. Si no hace falta, «Saltar antepecho»');
-    else if (S.techo) estado('Techo · ' + (altoVivo === null ? '—' : fm(altoVivo)), altoVivo === null ? 'Apuntá a donde la pared toca el techo (la línea de arriba), despacio' : 'Si el número se queda quieto, tocá 📍 Fijar alto');
+    else if (S.techo) estado('Techo · ' + (altoVivo === null ? '—' : fm(altoVivo)), altoVivo === null ? (S.esq.length - S.base >= 2 ? 'Alejate de la última pared marcada y apuntá a su línea de arriba (donde toca el techo), sin mirar el techo' : 'Marcá primero dos esquinas: el alto se mide sobre esa pared, apuntando a su línea de arriba') : 'Si el número se queda quieto, tocá 📍 Fijar alto');
     else if (!listo) estado('Ubicándose… ' + Math.min(99, Math.round(recorrido / 0.3 * 100)) + ' %', 'Mové el celular de lado a lado apuntando al piso');
     else if (S.retomar === 1) estado('Retomar · paso 1 de 2', 'Se perdió la ubicación. Apuntá a la última esquina que marcaste (punto amarillo del mapa) y tocá 📍');
     else if (S.retomar === 2) estado('Retomar · paso 2 de 2', 'Ahora apuntá a la base de la última pared, lo más lejos posible de esa esquina (hacia la anterior), y tocá 📍. Así se recupera el rumbo');
