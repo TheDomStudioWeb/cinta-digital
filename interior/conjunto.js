@@ -5,7 +5,7 @@
    The DOM Studio Web */
 import { armarPorEsquinas, metros } from './plano.js';
 
-const ESPESOR = 0.12; // pared entre ambientes (m)
+const ESPESOR = 0.15; // pared entre ambientes (m), igual que el espesor de Planos 3D
 const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const f2 = (x) => x.toFixed(2).replace('.', ',');
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

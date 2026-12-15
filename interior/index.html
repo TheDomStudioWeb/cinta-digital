@@ -129,6 +129,7 @@ a.volver{color:var(--ac);text-decoration:none;font-size:14px}
     <div id="cjUniones"></div>
     <div id="cjSvg" style="background:#fff;border-radius:10px;overflow:hidden;margin:8px 0"></div>
     <div class="note" id="cjNota"></div>
+    <div class="row"><button class="bP" id="bCj3D">🏠 Abrir en Planos 3D</button></div>
     <div class="row"><button class="bS" id="bCjGirar">↻ Girar</button><button class="bS" id="bCjDxf">📐 DXF (AutoCAD)</button></div>
     <div class="row"><button class="bS" id="bCjSvg">⬇ SVG</button><button class="bS" id="bCjPng">🖼️ Imagen</button></div>
     <div class="row"><button class="bS" id="bCjJson">💾 Guardar</button><label class="bS" style="justify-content:center;border-radius:12px;padding:14px;font-weight:700;margin:0;cursor:pointer;text-align:center">📂 Abrir completo<input id="fCjAbrir" type="file" accept=".json,application/json" hidden></label><button class="bD" id="bCjBor">Borrar todo</button></div>
@@ -140,6 +141,7 @@ a.volver{color:var(--ac);text-decoration:none;font-size:14px}
     <div class="note" id="plNota"></div>
     <label class="note" style="display:flex;gap:8px;align-items:center;justify-content:flex-start;text-align:left;margin:6px 0"><input type="checkbox" id="plEsc" checked> 📐 Escuadra: enderezar a 90° las paredes que están casi a escuadra</label>
     <div id="plTabla"></div>
+    <div class="row"><button class="bP" id="bPl3D">🏠 Abrir en Planos 3D</button></div>
     <div class="row"><button class="bS" id="bPlDxf">📐 DXF (AutoCAD)</button><button class="bS" id="bPlSvg">⬇ SVG</button><button class="bS" id="bPlPng">🖼️ Imagen</button><button class="bS" id="bPlJson">💾 Guardar</button></div>
     <div class="row"><button class="bS" id="bPlCop">📋 Copiar medidas</button><button class="bD" id="bPlBor">Borrar</button></div>
     <div class="row" style="align-items:center"><input id="plNombre" placeholder="Nombre del ambiente (ej.: Cocina)" style="flex:1;min-width:0;padding:12px;border-radius:12px;border:1px solid #cfd6df;font-size:15px"><button class="bP" id="bPlSumar" style="flex:0 0 auto">➕ Sumar al plano completo</button></div>
@@ -599,6 +601,7 @@ import { armarPlano, armarPorEsquinas, svgPlano, ejemploEsquinas, metros } from 
 import { iniciarTrazado } from './trazar.js';
 import { prepararAmbiente, proponerUniones, armarConjunto, svgConjunto } from './conjunto.js';
 import { dxfPlano, dxfConjunto } from './dxf.js';
+import { aPlanos3D } from './a3d.js';
 const PL = { datos: null, plano: null, svg: '' };
 function mostrarPlano(datos, titulo) {
   PL.datos = datos; PL.titulo = titulo;
@@ -695,6 +698,20 @@ $('fCj').onchange = async (e) => {
 };
 $('bCjArmar').onclick = () => { if (CJ.ambs.length < 2) { $('cjNota').textContent = 'Sumá al menos dos ambientes.'; return; } const r = proponerUniones(CJ.ambs); CJ.uniones = r.uniones; CJ.raiz = r.raiz; cjGuardar(); cjPintar(); };
 $('bCjGirar').onclick = () => { CJ.giro = (CJ.giro + 1) % 4; cjGuardar(); cjPintar(); };
+// Planos 3D (versión FINANCO): el plano viaja por el almacenamiento del navegador (misma dirección thedomstudioweb.github.io)
+function abrir3D(conj, nombre, giro) {
+  let data; try { data = aPlanos3D(conj, { giro }); } catch { return 'No se pudo convertir el plano.'; }
+  if (!data.walls.length) return 'El plano no tiene paredes para pasar.';
+  try { localStorage.setItem('cinta-planos3d', JSON.stringify({ nombre, fecha: Date.now(), superficie: conj.area, data })); } catch { return 'No se pudo guardar el plano en este celular.'; }
+  location.href = '../../financo-planos/#cinta'; return '';
+}
+$('bCj3D').onclick = () => { if (!CJ.conj || !CJ.ambs.length) { $('cjNota').textContent = 'Sumá al menos un ambiente.'; return; } const e = abrir3D(CJ.conj, 'Plano completo (' + CJ.ambs.length + ' ambientes)', CJ.giro); if (e) $('cjNota').textContent = e; };
+$('bPl3D').onclick = () => {
+  if (!PL.datos || !PL.datos.segs) { $('plEstado').textContent = 'Este plano es de la versión anterior: medilo de nuevo con 📍 Esquinas.'; return; }
+  let a; try { a = prepararAmbiente($('plNombre').value.trim() || 'Ambiente', datosEsquinas(PL.datos)); } catch { a = null; }
+  if (!a || a.area < 0.3) { $('plEstado').textContent = 'Cerrá el plano (⟲ Cerrar plano) antes de pasarlo a 3D.'; return; }
+  const e = abrir3D(armarConjunto([a], []), a.nombre, 0); if (e) $('plEstado').textContent = e;
+};
 $('bCjDxf').onclick = () => CJ.conj && bajar('plano-completo-cinta-interior.dxf', new Blob([dxfConjunto(CJ.conj, { giro: CJ.giro })], { type: 'application/dxf' }));
 $('bCjSvg').onclick = () => CJ.svg && bajar('plano-completo-cinta-interior.svg', new Blob([CJ.svg], { type: 'image/svg+xml' }));
 $('bCjPng').onclick = () => { if (!CJ.svg) return; const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.width * 2; c.height = im.height * 2; const g = c.getContext('2d'); g.scale(2, 2); g.drawImage(im, 0, 0); c.toBlob((b) => bajar('plano-completo-cinta-interior.png', b), 'image/png'); }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(CJ.svg); };
