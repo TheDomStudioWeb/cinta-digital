@@ -90,3 +90,16 @@ Marcar 9 m con la cinta (3 tramos de 3 m), caminarlos normal y contar pasos. Lar
 - **Anclas a lo largo del recorrido:** cada 50 cm se deja un ancla. Si mientras caminás la cámara corrige su mapa (por ejemplo al volver al punto de partida), el recorrido se corrige con ella. Si esa corrección cambiara el largo total en más de un 10 %, se descarta y se usa el recorrido tal como se grabó.
 - **📐 Escuadra en el plano:** en el resultado hay una casilla tildada. Las paredes rectas que están a menos de 6° de la dirección principal (o de su perpendicular) se enderezan exactas a 90°. Las curvas y las paredes en ángulo de verdad (45°, ochavas) no se tocan. Destildándola se ve el plano tal como se trazó.
 - **Terminar** ya no hace caer la página: primero se calcula el plano y después se cierra la cámara.
+
+## Plano por esquinas (reemplaza al trazo a mano alzada, 14/12/2026)
+- **Por qué cambió:** al seguir la pared con la mira, el plano tomaba cada temblor de la mano y cada mueble como si fuera parte de la pared (salían decenas de paredes y curvas chiquitas). Ahora el usuario dice qué es recta y qué es curva.
+- **Cómo se usa:**
+  1. «▶ Empezar» y mover el celular de lado a lado apuntando al piso hasta «Listo».
+  2. Apuntar a una esquina, donde la pared toca el piso, esperar la mira verde y tocar **📍 Primera esquina**.
+  3. Ir a la próxima esquina y tocar **📍 Esquina**. Entre dos esquinas la pared es recta. Se puede caminar como sea entre una y otra.
+  4. **Pared curva:** en la esquina donde empieza, tocar **〰️ Curva**, recorrer la base de la pared con la mira y tocar **📍** donde termina. La app calcula el radio. «✕ Cancelar curva» la descarta.
+  5. Puertas y ventanas: un toque en cada lado.
+  6. **⟲ Cerrar plano** une la última esquina con la primera (si había una curva en curso, la cierra curva) y **Terminar**.
+- **La mira va siempre sobre el piso:** se marca donde la pared toca el piso aunque haya un mueble o un zócalo adelante; no salta a mesas ni camas.
+- Cada pared se guarda con la medida que se vio al marcarla; las esquinas tienen anclas; al cerrar, la pequeña diferencia se reparte; 📐 Escuadra endereza a 90° las paredes casi a escuadra.
+- Los planos guardados con la versión anterior se siguen pudiendo abrir.

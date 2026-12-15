@@ -59,7 +59,10 @@ a.volver{color:var(--ac);text-decoration:none;font-size:14px}
 #tMira.sin{border-color:var(--bad)}#tMira.est{border-color:var(--ac);border-style:dashed}
 #capaT .fila2{position:absolute;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;pointer-events:auto}
 #capaT .fila2 button{flex:1;min-height:48px;font-size:14px;background:rgba(42,51,64,.92);color:#fff;padding:8px 4px}
-#capaT .abajoT{position:absolute;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:1fr 2fr;gap:8px;pointer-events:auto}
+#capaT .abajoT{position:absolute;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:1fr 1fr 1.6fr;gap:8px;pointer-events:auto}
+#tCurva.on{background:#4aa3ff;color:#06121f}
+#tMira.ok{border-color:#3ddc84}
+#tMira::before,#tMira::after{content:"";position:absolute;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.45)}#tMira::before{left:50%;top:-9px;bottom:-9px;width:1px;margin-left:-.5px}#tMira::after{top:50%;left:-9px;right:-9px;height:1px;margin-top:-.5px}#tMira.ok::before,#tMira.ok::after{background:#3ddc84}
 #capaT .abajoT button{min-height:56px;font-size:16px}
 .bPausa{background:#c62828;color:#fff}
 .et{position:absolute;transform:translate(-50%,-50%);background:rgba(14,17,22,.85);color:#fff;border:1px solid var(--ac);border-radius:8px;padding:3px 7px;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -106,14 +109,15 @@ a.volver{color:var(--ac);text-decoration:none;font-size:14px}
 <section id="pPlano" hidden>
   <div class="card">
     <div class="lbl">Cómo se usa</div>
-    <div class="note">Sirve para dibujar el plano de un ambiente, también con <b>paredes curvas</b>.<br>
-    1. Tocá <b>Empezar a recorrer</b> y apuntá la mira a la <b>base de la pared</b>, donde se junta con el piso.<br>
-    2. Tocá <b>● Empezar a trazar</b> y caminá despacio siguiendo la pared con la mira. Arriba se va dibujando el plano.<br>
-    3. Para esquivar un mueble, tocá <b>Pausar</b>, acomodate y seguí desde donde quedaste.<br>
-    4. Puertas y ventanas: apuntá a un lado, tocá <b>🚪 Puerta</b> (o <b>🪟 Ventana</b>), apuntá al otro lado y tocá de nuevo.<br>
-    5. Al volver al punto de partida tocá <b>Cerrar plano</b> y después <b>Terminar</b>: el plano sale con superficie, perímetro, el largo de cada pared recta y el <b>radio de cada curva</b>.</div>
+    <div class="note">Sirve para dibujar el plano de un ambiente, también con <b>paredes curvas</b>. Vos marcás las esquinas; entre esquina y esquina la pared es recta.<br>
+    1. Tocá <b>Empezar</b> y mové el celular de lado a lado apuntando al piso hasta que diga «Listo».<br>
+    2. Apuntá la mira a una esquina, <b>donde la pared toca el piso</b>, y tocá <b>📍 Primera esquina</b>. Esperá que la mira se ponga verde (mano firme).<br>
+    3. Andá a la próxima esquina y tocá <b>📍 Esquina</b>. Podés caminar como quieras entre una y otra: los muebles no molestan.<br>
+    4. <b>Pared curva:</b> en la esquina donde empieza la curva tocá <b>〰️ Curva</b>, recorré la base de la pared con la mira hasta donde termina y tocá <b>📍</b>. La app calcula el radio.<br>
+    5. Puertas y ventanas: apuntá a un lado, tocá <b>🚪 Puerta</b> (o <b>🪟 Ventana</b>), apuntá al otro lado y tocá de nuevo.<br>
+    6. Con la última esquina marcada, tocá <b>⟲ Cerrar plano</b> (une con la primera) y <b>Terminar</b>.</div>
   </div>
-  <div class="row"><button class="bP" id="bPlano">▶ Empezar a recorrer</button></div>
+  <div class="row"><button class="bP" id="bPlano">▶ Empezar</button></div>
   <div class="row"><button class="bS" id="bEjemplo">Ver un ejemplo</button><label class="bS" style="justify-content:center;border-radius:12px;padding:14px;font-weight:700;margin:0;cursor:pointer">📂 Abrir guardado<input id="fPlano" type="file" accept=".json,application/json" hidden></label></div>
   <div class="note" id="plEstado"></div>
   <div class="card" id="resPlano" hidden>
@@ -170,7 +174,7 @@ Con foto, la medida es correcta solo sobre el mismo plano que la referencia y co
   <div class="arriba"><div class="pill"><div id="tVivo" style="font-size:20px;font-weight:800;color:var(--ac)">Buscando el piso…</div><div id="tNota">Mové el celular despacio apuntando al piso</div></div><button class="pill bS" id="tSalir" style="min-height:44px">✕ Terminar</button></div>
   <canvas id="tMini"></canvas>
   <div class="fila2"><button id="tPuerta">🚪 Puerta</button><button id="tVentana">🪟 Ventana</button><button id="tCerrar">⟲ Cerrar plano</button></div>
-  <div class="abajoT"><button class="bS" id="tDeshacer">↶ Deshacer</button><button class="bP" id="tTrazar">● Empezar a trazar</button></div>
+  <div class="abajoT"><button class="bS" id="tDeshacer">↶ Deshacer</button><button class="bS" id="tCurva">〰️ Curva</button><button class="bP" id="tTrazar">📍 Primera esquina</button></div>
 </div>
 
 <footer>Cinta Digital · Desarrollado por <a href="https://thedomstudioweb.github.io/">The DOM Studio Web</a></footer>
@@ -550,19 +554,22 @@ $('bAR').onclick = async () => {
 };
 
 // ════════ PLANO CAMINANDO ════════
-import { armarPlano, svgPlano, ejemplo, metros } from './plano.js';
+import { armarPlano, armarPorEsquinas, svgPlano, ejemploEsquinas, metros } from './plano.js';
 import { iniciarTrazado } from './trazar.js';
 const PL = { datos: null, plano: null, svg: '' };
 function mostrarPlano(datos, titulo) {
-  PL.datos = datos; PL.titulo = titulo; PL.plano = armarPlano(datos.tramos, { cerrar: datos.cerrar, escuadra: $('plEsc').checked });
-  const p = PL.plano; if (p.contorno.length < 2) { $('plEstado').textContent = 'El recorrido quedó muy corto: volvé a intentarlo caminando un poco más.'; return; }
-  PL.svg = svgPlano(p, datos.aberturas || [], { titulo: titulo || 'Plano trazado' });
+  PL.datos = datos; PL.titulo = titulo;
+  PL.plano = datos.segs ? armarPorEsquinas(datos.segs, { cerrar: datos.cerrar, cierreCurvo: datos.cierreCurvo, vc: datos.vc, aberturas: datos.aberturas || [], escuadra: $('plEsc').checked })
+    : armarPlano(datos.tramos, { cerrar: datos.cerrar, escuadra: $('plEsc').checked }); // planos guardados con la versión anterior
+  const p = PL.plano; if (p.contorno.length < 2) { $('plEstado').textContent = 'Quedó muy corto: marcá al menos dos esquinas.'; return; }
+  const abiertas = p.aberturas || datos.aberturas || [];
+  PL.svg = svgPlano(p, abiertas, { titulo: titulo || 'Plano' });
   $('plSvg').innerHTML = PL.svg.replace('<svg ', '<svg style="width:100%;height:auto;display:block" ');
   $('plTitulo').textContent = titulo || 'Plano trazado';
-  $('plNota').textContent = (datos.ejemplo ? 'Ejemplo con datos simulados: un ambiente de 5 × 4 m con una pared curva de radio 3 m. ' : '') + (p.cerrado ? (p.error_cierre > 0.02 ? 'Al cerrar, la diferencia entre el final y el comienzo fue de ' + metros(p.error_cierre) + ' y se repartió en todo el recorrido.' : '') : 'Recorrido abierto: para tener la superficie, tocá «Cerrar plano» al volver al punto de partida.');
+  $('plNota').textContent = (datos.ejemplo ? 'Ejemplo con datos simulados: un ambiente de 5 × 4 m con una pared curva de radio 3 m y una puerta. ' : '') + (p.cerrado ? (p.error_cierre > 0.02 ? 'Al cerrar, la diferencia entre el final y el comienzo fue de ' + metros(p.error_cierre) + ' y se repartió en todo el recorrido.' : '') : 'Plano abierto: para tener la superficie, tocá «Cerrar plano» después de la última esquina.');
   let nR = 0, nC = 0;
   const filas = p.piezas.map((z) => z.tipo === 'curva' ? `<tr><td>Curva ${++nC}</td><td>R ${metros(z.radio)}</td><td>arco ${metros(z.arco)}</td></tr>` : `<tr><td>Pared ${++nR}</td><td colspan="2">${metros(z.largo)}</td></tr>`).join('');
-  const abs = (datos.aberturas || []).map((a) => `<tr><td>${a.tipo === 'puerta' ? 'Puerta' : 'Ventana'}</td><td colspan="2">${metros(Math.hypot(a.a[0] - a.b[0], a.a[1] - a.b[1]))}</td></tr>`).join('');
+  const abs = abiertas.map((a) => `<tr><td>${a.tipo === 'puerta' ? 'Puerta' : 'Ventana'}</td><td colspan="2">${metros(Math.hypot(a.a[0] - a.b[0], a.a[1] - a.b[1]))}</td></tr>`).join('');
   $('plTabla').innerHTML = `<table><tbody>${filas}${abs}<tr><td><b>Perímetro</b></td><td colspan="2"><b>${metros(p.perimetro)}</b></td></tr>${p.cerrado ? `<tr><td><b>Superficie</b></td><td colspan="2"><b>${p.area.toFixed(2).replace('.', ',')} m²</b></td></tr>` : ''}</tbody></table>`;
   $('resPlano').hidden = false; $('plEstado').textContent = '';
 }
@@ -571,18 +578,21 @@ function textoPlano() {
   return p.piezas.map((z) => z.tipo === 'curva' ? `Curva ${++nC}: radio ${metros(z.radio)}, arco ${metros(z.arco)}` : `Pared ${++nR}: ${metros(z.largo)}`).join('\n') + `\nPerímetro: ${metros(p.perimetro)}` + (p.cerrado ? `\nSuperficie: ${p.area.toFixed(2).replace('.', ',')} m²` : '') + '\n— Cinta Interior · The DOM Studio Web';
 }
 $('plEsc').onchange = () => { if (PL.datos) mostrarPlano(PL.datos, PL.titulo); };
-$('bEjemplo').onclick = () => mostrarPlano(ejemplo(), 'Ejemplo: ambiente con pared curva');
+$('bEjemplo').onclick = () => mostrarPlano(ejemploEsquinas(), 'Ejemplo: ambiente con pared curva');
 $('bPlano').onclick = async () => {
   let THREE; try { THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'); } catch { $('plEstado').textContent = 'No se pudo cargar el motor 3D. Revisá la conexión.'; return; }
   $('plEstado').textContent = '';
-  iniciarTrazado({ THREE, onError: (t) => { $('plEstado').textContent = t + ' Mandale una captura a The DOM.'; }, onFin: (datos) => { if (datos.tramos.length) mostrarPlano(datos, 'Plano trazado'); else $('plEstado').textContent = 'No se trazó nada. Probá de nuevo apuntando a la base de la pared.'; } });
+  iniciarTrazado({ THREE, onError: (t) => { $('plEstado').textContent = t + ' Mandale una captura a The DOM.'; }, onFin: (datos) => { if (datos.segs.length) { mostrarPlano(datos, 'Plano'); $('resPlano').scrollIntoView({ behavior: 'smooth' }); } else $('plEstado').textContent = 'No se marcó ninguna pared. Probá de nuevo marcando las esquinas.'; } });
 };
 $('bPlSvg').onclick = () => bajar('plano-cinta-interior.svg', new Blob([PL.svg], { type: 'image/svg+xml' }));
 $('bPlPng').onclick = () => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.width * 2; c.height = im.height * 2; const g = c.getContext('2d'); g.scale(2, 2); g.drawImage(im, 0, 0); c.toBlob((b) => bajar('plano-cinta-interior.png', b), 'image/png'); }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(PL.svg); };
-$('bPlJson').onclick = () => bajar('plano-cinta-interior.json', new Blob([JSON.stringify({ app: 'cinta-interior-plano', version: 1, fecha: new Date().toISOString(), unidad: 'm', ...PL.datos, piezas: PL.plano.piezas.map(({ puntos, ...r }) => r), superficie: PL.plano.area, perimetro: PL.plano.perimetro }, null, 1)], { type: 'application/json' }));
+$('bPlJson').onclick = () => bajar('plano-cinta-interior.json', new Blob([JSON.stringify({ app: 'cinta-interior-plano', version: 2, fecha: new Date().toISOString(), unidad: 'm', ...PL.datos, piezas: PL.plano.piezas.map(({ puntos, ...r }) => r), superficie: PL.plano.area, perimetro: PL.plano.perimetro }, null, 1)], { type: 'application/json' }));
 $('bPlCop').onclick = (e) => copiar(textoPlano(), e.target);
 $('bPlBor').onclick = () => { PL.datos = PL.plano = null; $('resPlano').hidden = true; };
-$('fPlano').onchange = async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const j = JSON.parse(await f.text()); if (!Array.isArray(j.tramos)) throw 0; mostrarPlano({ tramos: j.tramos, aberturas: j.aberturas || [], cerrar: !!j.cerrar }, 'Plano guardado'); } catch { $('plEstado').textContent = 'Ese archivo no es un plano de Cinta Interior.'; } };
+$('fPlano').onchange = async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const j = JSON.parse(await f.text());
+    if (Array.isArray(j.segs)) mostrarPlano({ modo: 'esquinas', segs: j.segs, vc: j.vc || null, cerrar: !!j.cerrar, cierreCurvo: !!j.cierreCurvo, aberturas: j.aberturas || [] }, 'Plano guardado');
+    else if (Array.isArray(j.tramos)) mostrarPlano({ tramos: j.tramos, aberturas: j.aberturas || [], cerrar: !!j.cerrar }, 'Plano guardado');
+    else throw 0; } catch { $('plEstado').textContent = 'Ese archivo no es un plano de Cinta Interior.'; } };
 
 // ════════ FOTO CON REFERENCIA ════════
 const F = { img: null, refPts: [], segs: [], pend: null, modo: 'ref', escala: 0 }; // escala = cm por píxel de la imagen

@@ -274,3 +274,67 @@ export function ejemplo() {
   pts.push([0.03, 0.01]);
   return { tramos: [pts], aberturas: [{ tipo: 'puerta', a: [0, 2.6], b: [0, 1.8] }], cerrar: true, ejemplo: true };
 }
+
+/* ── Plano por esquinas ──
+   El usuario marca cada esquina; entre dos esquinas la pared es recta, salvo que haya grabado una curva (se guardan los
+   puntos intermedios y se calcula su radio). Cada lado se guarda como vector, tal como se vio al marcarlo.
+   segs: [{ tipo: 'recta', v: [dx,dz] } | { tipo: 'curva', v: [dx,dz], m: [[dx,dz]…] (respecto de la esquina de inicio) }]
+   vc: vector de cierre (última esquina → primera) medido al cerrar; aberturas: [{ tipo, k, a: [dx,dz], b: [dx,dz] }] respecto de la esquina k. */
+export function armarPorEsquinas(segs, { cerrar: pedirCierre = false, cierreCurvo = false, vc = null, aberturas = [], escuadra = true } = {}) {
+  const S = segs.map((s) => ({ tipo: s.tipo, v: s.v.slice(), m: (s.m || []).map((q) => q.slice()) }));
+  const cerrado = (pedirCierre || cierreCurvo) && S.length >= 2;
+  if (cerrado && !cierreCurvo) S.push({ tipo: 'recta', v: vc ? vc.slice() : null, m: [], cierre: true });
+  // vértices
+  const V = [[0, 0]]; S.forEach((s, i) => { if (!s.v) { s.v = [-V[i][0], -V[i][1]]; } V.push([V[i][0] + s.v[0], V[i][1] + s.v[1]]); });
+  // 📐 escuadra: las rectas casi a 90° de la dirección principal se enderezan (se conserva su largo)
+  if (escuadra) {
+    const rs = S.filter((s) => s.tipo === 'recta' && Math.hypot(...s.v) >= 0.3);
+    if (rs.length >= 2) {
+      let sx = 0, sy = 0; rs.forEach((s) => { const a = 4 * Math.atan2(s.v[1], s.v[0]), w = Math.hypot(...s.v); sx += Math.cos(a) * w; sy += Math.sin(a) * w; });
+      const th0 = Math.atan2(sy, sx) / 4;
+      S.forEach((s) => {
+        if (s.tipo !== 'recta') return; const L = Math.hypot(...s.v); if (L < 0.15) return;
+        const th = Math.atan2(s.v[1], s.v[0]); let df = th - th0; df -= Math.round(df / (Math.PI / 2)) * (Math.PI / 2);
+        if (Math.abs(df) < 6 * Math.PI / 180) { s.v = [L * Math.cos(th - df), L * Math.sin(th - df)]; s.escuadra = true; }
+      });
+      for (let i = 0; i < S.length; i++) V[i + 1] = [V[i][0] + S[i].v[0], V[i][1] + S[i].v[1]];
+    }
+  }
+  // cierre: la diferencia entre donde termina y donde empezó se reparte a lo largo del recorrido
+  const largos = S.map((s) => Math.hypot(...s.v)), total = largos.reduce((a, b) => a + b, 0) || 1;
+  const errorCierre = cerrado ? Math.hypot(V[S.length][0] - V[0][0], V[S.length][1] - V[0][1]) : 0;
+  const corr = (q, l) => cerrado ? [q[0] - (V[S.length][0] - V[0][0]) * l / total, q[1] - (V[S.length][1] - V[0][1]) * l / total] : q;
+  const W = []; let acum = 0;
+  const piezas = [], contorno = [];
+  S.forEach((s, i) => {
+    const a = corr(V[i], acum), b = i === S.length - 1 && cerrado ? corr(V[0], 0) : corr(V[i + 1], acum + largos[i]);
+    W.push(a);
+    if (s.tipo === 'curva' && s.m.length >= 2) {
+      // puntos intermedios corregidos según cuánto se avanzó sobre la cuerda
+      const mid = s.m.map((q) => { const t = Math.max(0, Math.min(1, ((q[0]) * s.v[0] + (q[1]) * s.v[1]) / (largos[i] ** 2 || 1))); return corr([V[i][0] + q[0], V[i][1] + q[1]], acum + largos[i] * t); });
+      const P = [a].concat(mid, [b]), C = circulo(P);
+      if (C && C.r < 25) {
+        let g = 0, prev = Math.atan2(a[1] - C.c[1], a[0] - C.c[0]);
+        P.slice(1).forEach((q) => { const an = Math.atan2(q[1] - C.c[1], q[0] - C.c[0]); let da = an - prev; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; g += da; prev = an; });
+        piezas.push({ tipo: 'curva', radio: C.r, centro: C.c, desde: a, hasta: b, giro: g, arco: C.r * Math.abs(g), cuerda: d(a, b), puntos: P });
+        const a0 = Math.atan2(a[1] - C.c[1], a[0] - C.c[0]), nP = Math.max(8, Math.ceil(Math.abs(g) / 0.08));
+        for (let k = 0; k < nP; k++) { const an = a0 + g * k / nP; contorno.push([C.c[0] + C.r * Math.cos(an), C.c[1] + C.r * Math.sin(an)]); }
+      } else { piezas.push({ tipo: 'recta', desde: a, hasta: b, largo: d(a, b) }); contorno.push(a); }
+    } else { piezas.push({ tipo: 'recta', desde: a, hasta: b, largo: d(a, b), ...(s.escuadra ? { escuadra: true } : {}) }); contorno.push(a); }
+    acum += largos[i];
+  });
+  if (!cerrado && S.length) { const ult = corr(V[S.length], total); contorno.push(ult); W.push(ult); }
+  const abs = aberturas.map((x) => { const base = W[x.k] || [0, 0]; return { tipo: x.tipo, a: [base[0] + x.a[0], base[1] + x.a[1]], b: [base[0] + x.b[0], base[1] + x.b[1]] }; });
+  const perimetro = piezas.reduce((t, pz) => t + (pz.tipo === 'recta' ? pz.largo : pz.arco), 0);
+  return { contorno, cerrado, piezas, perimetro, area: cerrado ? area(contorno) : 0, error_cierre: errorCierre, aberturas: abs };
+}
+
+// Ejemplo por esquinas: ambiente de 5 × 4 m con una pared curva de radio 3 m (cuerda 2 m) y una puerta
+export function ejemploEsquinas() {
+  const R = 3, h = 1, s = Math.sqrt(R * R - h * h), m = [];
+  for (let k = 1; k < 20; k++) { const z = -h + 2 * h * k / 20; m.push([(R - s) - (R - Math.sqrt(R * R - z * z)) + 0.0, z + h]); }
+  const ru = (a) => a.map((q) => [q[0] + (Math.random() - 0.5) * 0.01, q[1] + (Math.random() - 0.5) * 0.01]);
+  return { modo: 'esquinas', ejemplo: true, cerrar: true, vc: [0.02, -4.01],
+    segs: [{ tipo: 'recta', v: [5, 0] }, { tipo: 'recta', v: [0, 1] }, { tipo: 'curva', v: [0, 2], m: ru(m) }, { tipo: 'recta', v: [0, 1] }, { tipo: 'recta', v: [-5.01, 0] }],
+    aberturas: [{ tipo: 'puerta', k: 4, a: [-1.5, 0], b: [-2.3, 0] }] };
+}
