@@ -132,3 +132,12 @@ Marcar 9 m con la cinta (3 tramos de 3 m), caminarlos normal y contar pasos. Lar
 - **Cuándo se mide el techo y las ventanas:** todo en la misma recorrida del plano, sin pasos aparte. El antepecho se pide apenas se marca cada ventana; el techo se mide con «↕ Techo» en cualquier momento (alcanza con una vez por ambiente).
 - **Techo sin perder la ubicación (ajuste del 15/12/2026):** en la prueba, al levantar el celular hacia el techo se perdía la ubicación (el techo liso no tiene detalles que la cámara pueda seguir). Ahora el alto se calcula sobre las paredes ya marcadas: la línea de la cámara se corta con el plano vertical de la pared entre dos esquinas. Se mide después de marcar al menos dos esquinas, alejándose 2 o 3 m de esa pared y apuntando a su línea de arriba, sin mirar el techo. Si no hay paredes marcadas, se usa la detección de la cámara como antes.
 - **Ventanas:** se mide solo el antepecho (dónde empieza la ventana). En Planos 3D todas las aberturas terminan a 2,15 m, así que el alto de la ventana sale de ahí.
+
+## Nivel e inclinómetro (15/12/2026)
+- Pestaña **🫧 Nivel** de Cinta Interior. Usa el acelerómetro del celular (sin cámara).
+- **Acostado** (boca arriba sobre una mesa, piso o estante): nivel de burbuja; la burbuja se pone verde a menos de 0,5°. Muestra el desnivel total, izquierda-derecha y adelante-atrás, y la pendiente en %.
+- **De canto** (un costado largo apoyado contra un borde, pared o marco): da el ángulo respecto de la horizontal o de la vertical (plomada), la pendiente en % y los milímetros por metro.
+- **Fijar valor** congela la lectura para anotarla. **Calibrar**: apoyado en una superficie que se sabe a nivel, deja esa posición como 0° (queda guardado en el celular). En iPhone pide permiso para los sensores.
+
+## Regla dibujada en Medir (15/12/2026)
+- Cada lado medido muestra marcas de regla sobre la cámara, como una cinta: cada 1 cm en lados de hasta 1,5 m (cada 5 cm en los más largos), marcas medianas cada 10 cm y grandes cada metro. Las marcas quedan apoyadas sobre la superficie medida (en una pared, sobre la pared). También en la línea viva mientras se mide.

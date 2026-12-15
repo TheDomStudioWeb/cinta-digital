@@ -83,6 +83,7 @@ a.volver{color:var(--ac);text-decoration:none;font-size:14px}
   <button role="tab" id="tAR" aria-selected="true">📷 Medir</button>
   <button role="tab" id="tPlano" aria-selected="false">🗺️ Plano</button>
   <button role="tab" id="tFoto" aria-selected="false">🖼️ Foto</button>
+  <button role="tab" id="tNivel" aria-selected="false">🫧 Nivel</button>
 </div>
 
 <!-- ───────── Cámara AR ───────── -->
@@ -185,6 +186,30 @@ a.volver{color:var(--ac);text-decoration:none;font-size:14px}
 <b>Superficies oscuras y brillantes</b> (mesas laqueadas, vidrio, piso encerado): la cámara confunde los reflejos de las luces con detalles que están «debajo» de la superficie, y las medidas pueden salir hasta un 15 % más grandes. Apoyá una hoja, una revista o un repasador sobre la superficie, evitá que se reflejen luces fuertes, o usá <b>📏 Corregir con una medida conocida</b>: medí también algo de tamaño conocido (una hoja A4 mide 29,7 × 21 cm, una tarjeta 8,56 cm, una baldosa) y la app ajusta todo lo demás.<br><br>
 Con foto, la medida es correcta solo sobre el mismo plano que la referencia y con la foto tomada de frente; si la foto está inclinada, la medida se deforma.</div></details>
 
+<!-- ───────── Nivel e inclinómetro ───────── -->
+<section id="pNivel" hidden>
+  <div class="card">
+    <div class="lbl">Cómo se usa</div>
+    <div class="note"><b>Acostado</b> (nivel de burbuja): apoyá el celular boca arriba sobre la superficie (mesa, piso, estante). La burbuja queda en el centro y verde cuando está a nivel.<br>
+    <b>De canto</b> (inclinómetro): apoyá un costado largo del celular contra el borde, la pared o el marco que querés revisar. Da el ángulo respecto de la horizontal o de la vertical y la pendiente en %.<br>
+    Si tu celular no marca 0 en una superficie que sabés que está a nivel, tocá <b>Calibrar</b> apoyado ahí.</div>
+  </div>
+  <div class="row"><button class="bP" id="nvEmpezar">▶ Empezar</button></div>
+  <div class="card" id="nvCard" hidden>
+    <div style="display:flex;justify-content:center;margin:6px 0 10px"><svg id="nvSvg" viewBox="-110 -110 220 220" width="240" height="240" aria-label="Nivel de burbuja">
+      <circle r="100" fill="#10151c" stroke="#3a4656" stroke-width="2"/><circle r="50" fill="none" stroke="#3a4656" stroke-width="1.5" stroke-dasharray="4 4"/><circle r="9" fill="none" stroke="#8a96a8" stroke-width="1.5"/>
+      <line x1="-100" y1="0" x2="100" y2="0" stroke="#262e3a"/><line x1="0" y1="-100" x2="0" y2="100" stroke="#262e3a"/>
+      <circle id="nvBur" r="16" fill="rgba(245,179,1,.85)"/>
+      <g id="nvCanto" visibility="hidden"><line id="nvLinea" x1="-95" y1="0" x2="95" y2="0" stroke="#f5b301" stroke-width="6" stroke-linecap="round"/></g>
+    </svg></div>
+    <div id="nvModo" class="lbl" style="text-align:center"></div>
+    <div id="nvGrados" style="text-align:center;font-size:44px;font-weight:800;line-height:1.1">—</div>
+    <div id="nvDet" class="note" style="text-align:center"></div>
+    <div class="row"><button class="bS" id="nvFijar">⏸ Fijar valor</button><button class="bS" id="nvCal">🎯 Calibrar</button><button class="bS" id="nvCero">Quitar calibración</button></div>
+  </div>
+  <div class="note" id="nvEstado"></div>
+</section>
+
 <div id="capa"><div id="mira" class="sin"></div><div id="etiquetas"></div>
   <div class="arriba"><div class="pill"><div id="vivo">—</div><div id="vivoNota">Mové el celular para detectar superficies</div></div><button class="pill bS" id="bSalir" style="min-height:44px">✕ Terminar</button></div>
   <div class="fila2"><button id="bNueva">🗑 Borrar todo</button><button id="bFijar" aria-pressed="true">📌 Misma superficie</button><button id="bEsc" aria-pressed="true">📐 Escuadra</button><button id="bCerrar">⟲ Cerrar figura</button></div>
@@ -210,9 +235,10 @@ function bajar(nombre, blob) { const u = URL.createObjectURL(blob), a = document
 async function copiar(t, el) { try { await navigator.clipboard.writeText(t); el.textContent = '✓ Copiado'; } catch { el.textContent = 'No se pudo copiar'; } setTimeout(() => el.textContent = '📋 Copiar', 2000); }
 
 // Pestañas
-function pestaña(cual) { [['tAR', 'pAR'], ['tPlano', 'pPlano'], ['tFoto', 'pFoto']].forEach(([t, p]) => { $(t).setAttribute('aria-selected', t === cual); $(p).hidden = t !== cual; }); try { history.replaceState(null, '', '#' + { tAR: 'medir', tPlano: 'plano', tFoto: 'foto' }[cual]); } catch {} }
-$('tAR').onclick = () => pestaña('tAR'); $('tPlano').onclick = () => pestaña('tPlano'); $('tFoto').onclick = () => pestaña('tFoto');
-if (location.hash === '#plano') pestaña('tPlano'); else if (location.hash === '#foto') pestaña('tFoto');
+function pestaña(cual) { [['tAR', 'pAR'], ['tPlano', 'pPlano'], ['tFoto', 'pFoto'], ['tNivel', 'pNivel']].forEach(([t, p]) => { $(t).setAttribute('aria-selected', t === cual); $(p).hidden = t !== cual; }); try { history.replaceState(null, '', '#' + { tAR: 'medir', tPlano: 'plano', tFoto: 'foto', tNivel: 'nivel' }[cual]); } catch {} if (window.__nivel) window.__nivel(cual === 'tNivel'); }
+$('tAR').onclick = () => pestaña('tAR'); $('tPlano').onclick = () => pestaña('tPlano'); $('tNivel').onclick = () => pestaña('tNivel');
+$('tFoto').onclick = () => pestaña('tFoto');
+if (location.hash === '#plano') pestaña('tPlano'); else if (location.hash === '#foto') pestaña('tFoto'); else if (location.hash === '#nivel') pestaña('tNivel');
 
 // ════════ CÁMARA AR (WebXR) ════════
 // Medidas: lista de cadenas de puntos (en metros, espacio del mundo AR)
@@ -389,11 +415,29 @@ $('bAR').onclick = async () => {
   let viva = true; // con la sesión terminada no se tocan las anclas: Chrome las libera solo (borrarlas después hacía caer la página)
   const soltar = (a) => { if (!viva) return; try { a?.delete?.(); } catch {} };
   let tablaSucia = false, ultTabla = 0;
+  // 📏 Regla: marcas sobre cada lado, como una cinta (cada 1 cm si el lado es corto, cada 5 y 10 cm, y una marca grande por metro)
+  const matRegla = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 });
+  function marcasRegla(a, b, n) {
+    const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(...d); if (L < 0.02) return [];
+    const u = d.map((x) => x / L); let nn = n || [0, 1, 0];
+    let p = [u[1] * nn[2] - u[2] * nn[1], u[2] * nn[0] - u[0] * nn[2], u[0] * nn[1] - u[1] * nn[0]], lp = Math.hypot(...p);
+    if (lp < 0.2) { nn = Math.abs(u[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]; p = [u[1] * nn[2] - u[2] * nn[1], u[2] * nn[0] - u[0] * nn[2], u[0] * nn[1] - u[1] * nn[0]]; lp = Math.hypot(...p); }
+    p = p.map((x) => x / lp);
+    const out = [], paso = L <= 1.5 ? 0.01 : 0.05;
+    for (let k = 0; k * paso <= L + 1e-6; k++) {
+      const t = Math.round(k * paso * 100), largo = t % 100 === 0 ? 0.03 : t % 10 === 0 ? 0.018 : t % 5 === 0 ? 0.011 : 0.006;
+      const q = [a[0] + u[0] * k * paso, a[1] + u[1] * k * paso, a[2] + u[2] * k * paso];
+      out.push(new THREE.Vector3(...q), new THREE.Vector3(q[0] + p[0] * largo, q[1] + p[1] * largo, q[2] + p[2] * largo));
+    }
+    return out;
+  }
+  const reglaViva = new THREE.LineSegments(new THREE.BufferGeometry(), matRegla); reglaViva.visible = false; escena.add(reglaViva);
   function redibujar3D() {
     grupo.clear();
     AR.medidas.forEach((m) => {
       m.p.forEach((q) => { const s = new THREE.Mesh(geoPunto, matPunto); s.position.set(...q); grupo.add(s); });
-      if (m.p.length > 1) { const pts = m.p.map((q) => new THREE.Vector3(...q)); if (m.cerrada) pts.push(pts[0]); grupo.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), matLinea)); }
+      if (m.p.length > 1) { const pts = m.p.map((q) => new THREE.Vector3(...q)); if (m.cerrada) pts.push(pts[0]); grupo.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), matLinea));
+        if (AR.regla !== false) { const n = m.plano ? m.plano.n : null, M = []; for (let i = 1; i < pts.length; i++) M.push(...marcasRegla(pts[i - 1].toArray(), pts[i].toArray(), n)); if (M.length) grupo.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(M), matRegla)); } }
     });
     const m = actual(); $('bTotal').disabled = m.p.length < 2; $('bTotal').textContent = m.p.length > 1 ? 'Σ ' + cm(largo(m)) : 'Σ —';
   }
@@ -474,8 +518,9 @@ $('bAR').onclick = async () => {
   };
   const mostrarVivo = () => {
     const m = actual(), ult = m.cerrada ? null : m.p[m.p.length - 1];
-    if (ult) { $('vivo').textContent = cm(dist(ult, punto)); $('vivoNota').textContent = estimado ? 'aprox. · sobre la superficie recordada' : 'desde el último punto'; lineaViva.visible = true; lineaViva.geometry.setFromPoints([new THREE.Vector3(...ult), new THREE.Vector3(...punto)]); lineaViva.computeLineDistances(); }
-    else { $('vivo').textContent = estimado ? 'Aprox.' : 'Listo'; $('vivoNota').textContent = estimado ? 'Superficie recordada: podés marcar, mejor cerca de un detalle' : 'Apuntá al primer extremo y tocá + Punto'; lineaViva.visible = false; }
+    if (ult) { $('vivo').textContent = cm(dist(ult, punto)); $('vivoNota').textContent = estimado ? 'aprox. · sobre la superficie recordada' : 'desde el último punto'; lineaViva.visible = true; lineaViva.geometry.setFromPoints([new THREE.Vector3(...ult), new THREE.Vector3(...punto)]); lineaViva.computeLineDistances();
+      if (AR.regla !== false) { reglaViva.visible = true; reglaViva.geometry.dispose(); reglaViva.geometry = new THREE.BufferGeometry().setFromPoints(marcasRegla(ult, punto, actual().plano ? actual().plano.n : null)); } else reglaViva.visible = false; }
+    else { reglaViva.visible = false; $('vivo').textContent = estimado ? 'Aprox.' : 'Listo'; $('vivoNota').textContent = estimado ? 'Superficie recordada: podés marcar, mejor cerca de un detalle' : 'Apuntá al primer extremo y tocá + Punto'; lineaViva.visible = false; }
   };
   // Rayo de la mira (centro de la pantalla) cortado con un plano
   const cortar = (vp, pl) => {
@@ -579,11 +624,11 @@ $('bAR').onclick = async () => {
       } catch { prom = null; }
       prom?.then((a) => { if (!viva) return; if (pm.p.length > i && AR.medidas.includes(pm)) anclas(pm)[i] = a; else soltar(a); }).catch(() => {});
     }
-    if (punto && !estable) { $('vivo').textContent = 'Ubicándose… ' + Math.min(99, Math.round(recorrido / 0.3 * 100)) + ' %'; $('vivoNota').textContent = 'Mové el celular de lado a lado (unos 30 cm), apuntando a lo que vas a medir'; lineaViva.visible = false; $('bPunto').disabled = true; }
+    if (punto && !estable) { $('vivo').textContent = 'Ubicándose… ' + Math.min(99, Math.round(recorrido / 0.3 * 100)) + ' %'; $('vivoNota').textContent = 'Mové el celular de lado a lado (unos 30 cm), apuntando a lo que vas a medir'; lineaViva.visible = false; reglaViva.visible = false; $('bPunto').disabled = true; }
     else if (punto) { $('bPunto').disabled = false; mostrarVivo(); if (escuadrado) $('vivoNota').textContent += ' · ' + escuadrado; else if (fija) $('vivoNota').textContent += ' · 📌 misma superficie'; if (borde) $('vivoNota').textContent += ' · borde de la superficie'; const nv = nivel(); if (nv) $('vivoNota').textContent += ' · ' + nv; if (quieto) $('vivoNota').textContent += ' · firme ✓'; }
     else $('bPunto').disabled = true;
     if (!punto) {
-      $('vivo').textContent = '—'; lineaViva.visible = false;
+      $('vivo').textContent = '—'; lineaViva.visible = false; reglaViva.visible = false;
       $('vivoNota').textContent = t - sinDesde > 2500 ? 'Pared lisa o con mucho brillo: apuntá a un borde, un enchufe, un cuadro o un trocito de cinta pegado, y después volvé' : 'Mové el celular despacio para detectar superficies';
     }
     renderer.render(escena, camara);
@@ -599,6 +644,66 @@ $('bAR').onclick = async () => {
   });
   redibujar();
 };
+
+// ════════ NIVEL E INCLINÓMETRO ════════
+// Con la gravedad que mide el acelerómetro (filtrada): acostado da la inclinación en dos ejes (burbuja); de canto, el ángulo
+// del costado del celular respecto de la horizontal o la vertical. Calibrar guarda el error propio del celular.
+(() => {
+  const NV = { on: false, g: null, fijo: false, cal: null, escuchando: false };
+  try { NV.cal = JSON.parse(localStorage.getItem('cinta_nivel_cal') || 'null'); } catch {}
+  const deg = (r) => r * 180 / Math.PI, f1 = (x) => x.toFixed(1).replace('.', ',');
+  function leer(e) {
+    const a = e.accelerationIncludingGravity; if (!a || a.x == null) return;
+    const v = [a.x, a.y, a.z]; if (!NV.g) NV.g = v; else NV.g = NV.g.map((c, i) => c * 0.85 + v[i] * 0.15);
+    if (!NV.fijo) pintar();
+  }
+  function angulos() {
+    const [x, y, z] = NV.g, G = Math.hypot(x, y, z) || 9.8;
+    const acostado = Math.abs(z) / G > 0.75;
+    if (acostado) { let ax = deg(Math.atan2(x, Math.abs(z))), ay = deg(Math.atan2(y, Math.abs(z))); if (NV.cal && NV.cal.t === 'a') { ax -= NV.cal.ax; ay -= NV.cal.ay; } return { acostado, ax, ay, tot: Math.hypot(ax, ay) }; }
+    let r = deg(Math.atan2(x, y)); // 0 = celular parado (costado largo vertical); ±90 = acostado de canto (costado largo horizontal)
+    if (NV.cal && NV.cal.t === 'c') r -= NV.cal.r;
+    const h = ((r % 180) + 270) % 180 - 90; // desvío respecto de la horizontal del costado largo
+    const vr = ((r % 180) + 180 + 90) % 180 - 90; // desvío respecto de la vertical
+    return { acostado, r, horiz: Math.abs(h) <= 45 ? 90 - Math.abs(h) : null, h, vr };
+  }
+  function pintar() {
+    if (!NV.g) return;
+    const A = angulos();
+    $('nvBur').setAttribute('visibility', A.acostado ? 'visible' : 'hidden'); $('nvCanto').setAttribute('visibility', A.acostado ? 'hidden' : 'visible');
+    if (A.acostado) {
+      const k = 100 / 10, bx = Math.max(-84, Math.min(84, -A.ax * k)), by = Math.max(-84, Math.min(84, A.ay * k));
+      $('nvBur').setAttribute('cx', bx.toFixed(1)); $('nvBur').setAttribute('cy', by.toFixed(1));
+      const ok = A.tot < 0.5; $('nvBur').setAttribute('fill', ok ? 'rgba(62,207,142,.9)' : 'rgba(245,179,1,.85)');
+      $('nvModo').textContent = 'Acostado · nivel de burbuja'; $('nvGrados').textContent = f1(A.tot) + '°'; $('nvGrados').style.color = ok ? 'var(--ok)' : '';
+      $('nvDet').textContent = (ok ? 'A nivel ✓ · ' : '') + 'izquierda-derecha ' + f1(Math.abs(A.ax)) + '° · adelante-atrás ' + f1(Math.abs(A.ay)) + '° · pendiente ' + f1(Math.tan(A.tot * Math.PI / 180) * 100) + ' %';
+    } else {
+      const aH = Math.abs(((A.r % 180) + 180) % 180 - 90), aV = Math.min(Math.abs(((A.r % 180) + 180) % 180), 180 - Math.abs(((A.r % 180) + 180) % 180));
+      const horiz = aH < aV, val = horiz ? aH : aV, ok = val < 0.5;
+      $('nvLinea').setAttribute('transform', 'rotate(' + (-(horiz ? (A.r > 0 ? A.r - 90 : A.r + 90) : A.r)).toFixed(2) + ')');
+      $('nvLinea').setAttribute('stroke', ok ? '#3ecf8e' : '#f5b301');
+      $('nvModo').textContent = 'De canto · ' + (horiz ? 'respecto de la horizontal' : 'respecto de la vertical (plomada)');
+      $('nvGrados').textContent = f1(val) + '°'; $('nvGrados').style.color = ok ? 'var(--ok)' : '';
+      $('nvDet').textContent = (ok ? (horiz ? 'A nivel ✓ · ' : 'A plomo ✓ · ') : '') + 'pendiente ' + f1(Math.tan(val * Math.PI / 180) * 100) + ' % · ' + Math.round(Math.tan(val * Math.PI / 180) * 1000) + ' mm por metro';
+    }
+  }
+  async function empezar() {
+    let permiso = 'granted'; // iPhone pide permiso; en Android no hace falta
+    try { if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') permiso = await DeviceMotionEvent.requestPermission(); } catch {}
+    if (!NV.escuchando) { window.addEventListener('devicemotion', leer); NV.escuchando = true; }
+    NV.on = true; $('nvCard').hidden = false; $('nvEmpezar').hidden = true;
+    setTimeout(() => { if (!NV.g) $('nvEstado').textContent = permiso !== 'granted' ? 'Sin permiso para usar los sensores de movimiento: habilitalo en el navegador y tocá Empezar de nuevo.' : 'Este dispositivo no da los datos del acelerómetro (en computadora no funciona: usalo en el celular).'; }, 1500);
+  }
+  $('nvEmpezar').onclick = empezar;
+  $('nvFijar').onclick = () => { NV.fijo = !NV.fijo; $('nvFijar').textContent = NV.fijo ? '▶ Seguir midiendo' : '⏸ Fijar valor'; if (!NV.fijo) pintar(); };
+  $('nvCal').onclick = () => {
+    if (!NV.g) return; const viejo = NV.cal; NV.cal = null; const A = angulos();
+    NV.cal = A.acostado ? { t: 'a', ax: A.ax, ay: A.ay } : { t: 'c', r: A.r - Math.round(A.r / 90) * 90 + (viejo && viejo.t === 'c' ? 0 : 0) };
+    try { localStorage.setItem('cinta_nivel_cal', JSON.stringify(NV.cal)); } catch {} $('nvEstado').textContent = 'Calibrado: esta posición queda como 0°.'; pintar();
+  };
+  $('nvCero').onclick = () => { NV.cal = null; try { localStorage.removeItem('cinta_nivel_cal'); } catch {} $('nvEstado').textContent = 'Sin calibración.'; pintar(); };
+  window.__nivel = (activo) => { if (!activo && NV.escuchando) { window.removeEventListener('devicemotion', leer); NV.escuchando = false; $('nvEmpezar').hidden = false; $('nvCard').hidden = true; NV.g = null; } };
+})();
 
 // ════════ PLANO CAMINANDO ════════
 import { armarPlano, armarPorEsquinas, svgPlano, ejemploEsquinas, metros } from './plano.js';
