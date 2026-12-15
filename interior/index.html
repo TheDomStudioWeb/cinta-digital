@@ -60,7 +60,7 @@ a.volver{color:var(--ac);text-decoration:none;font-size:14px}
 #capaT .fila2{position:absolute;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;pointer-events:auto}
 #capaT .fila2 button{flex:1;min-height:48px;font-size:14px;background:rgba(42,51,64,.92);color:#fff;padding:8px 4px}
 #capaT .abajoT{position:absolute;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:1fr 1fr 1.6fr;gap:8px;pointer-events:auto}
-#tCurva.on{background:#4aa3ff;color:#06121f}
+#tCurva.on,#tTecho.on{background:#4aa3ff;color:#06121f}
 #tMira.ok{border-color:#3ddc84}
 #tMira::before,#tMira::after{content:"";position:absolute;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.45)}#tMira::before{left:50%;top:-9px;bottom:-9px;width:1px;margin-left:-.5px}#tMira::after{top:50%;left:-9px;right:-9px;height:1px;margin-top:-.5px}#tMira.ok::before,#tMira.ok::after{background:#3ddc84}
 #capaT .abajoT button{min-height:56px;font-size:16px}
@@ -116,6 +116,7 @@ a.volver{color:var(--ac);text-decoration:none;font-size:14px}
     3. Andá a la próxima esquina y tocá <b>📍 Esquina</b>. Podés caminar como quieras entre una y otra: los muebles no molestan.<br>
     4. <b>Pared curva:</b> en la esquina donde empieza la curva tocá <b>〰️ Curva</b>, recorré la base de la pared con la mira hasta donde termina y tocá <b>📍</b>. La app calcula el radio.<br>
     5. Puertas y ventanas: apuntá a un lado, tocá <b>🚪 Puerta</b> (o <b>🪟 Ventana</b>), apuntá al otro lado y tocá de nuevo.<br>
+    ↕ <b>Techo</b>: en cualquier momento, tocalo y apuntá a la línea donde la pared toca el techo; cuando el número se quede quieto, tocá <b>📍 Fijar alto</b>. Pasa a Planos 3D como alto de las paredes.<br>
     6. Con la última esquina marcada, tocá <b>⟲ Cerrar plano</b> (une con la primera) y <b>Terminar</b>.</div>
   </div>
   <div class="row"><button class="bP" id="bPlano">▶ Empezar</button></div>
@@ -127,6 +128,7 @@ a.volver{color:var(--ac);text-decoration:none;font-size:14px}
     <div id="cjLista"></div>
     <div class="row"><label class="bS" style="justify-content:center;border-radius:12px;padding:14px;font-weight:700;margin:0;cursor:pointer;text-align:center">📂 Sumar planos guardados<input id="fCj" type="file" accept=".json,application/json" multiple hidden></label><button class="bP" id="bCjArmar">✨ Armar solo</button></div>
     <div id="cjUniones"></div>
+    <label class="note" style="display:flex;gap:8px;align-items:center;justify-content:flex-start;text-align:left;margin:6px 0">↕ Alto de techo <input id="cjAlto" type="number" inputmode="decimal" min="2" max="6" step="0.01" style="width:90px;padding:8px;border-radius:10px;border:1px solid #cfd6df;font-size:15px"> m <span id="cjAltoNota"></span></label>
     <div id="cjSvg" style="background:#fff;border-radius:10px;overflow:hidden;margin:8px 0"></div>
     <div class="note" id="cjNota"></div>
     <div class="row"><button class="bP" id="bCj3D">🏠 Abrir en Planos 3D</button></div>
@@ -141,6 +143,7 @@ a.volver{color:var(--ac);text-decoration:none;font-size:14px}
     <div class="note" id="plNota"></div>
     <label class="note" style="display:flex;gap:8px;align-items:center;justify-content:flex-start;text-align:left;margin:6px 0"><input type="checkbox" id="plEsc" checked> 📐 Escuadra: enderezar a 90° las paredes que están casi a escuadra</label>
     <div id="plTabla"></div>
+    <label class="note" style="display:flex;gap:8px;align-items:center;justify-content:flex-start;text-align:left;margin:6px 0">↕ Alto de techo <input id="plAlto" type="number" inputmode="decimal" min="2" max="6" step="0.01" style="width:90px;padding:8px;border-radius:10px;border:1px solid #cfd6df;font-size:15px"> m <span id="plAltoNota"></span></label>
     <div class="row"><button class="bP" id="bPl3D">🏠 Abrir en Planos 3D</button></div>
     <div class="row"><button class="bS" id="bPlDxf">📐 DXF (AutoCAD)</button><button class="bS" id="bPlSvg">⬇ SVG</button><button class="bS" id="bPlPng">🖼️ Imagen</button><button class="bS" id="bPlJson">💾 Guardar</button></div>
     <div class="row"><button class="bS" id="bPlCop">📋 Copiar medidas</button><button class="bD" id="bPlBor">Borrar</button></div>
@@ -190,7 +193,7 @@ Con foto, la medida es correcta solo sobre el mismo plano que la referencia y co
 <div id="capaT"><div id="tMira" class="sin"></div>
   <div class="arriba"><div class="pill"><div id="tVivo" style="font-size:20px;font-weight:800;color:var(--ac)">Buscando el piso…</div><div id="tNota">Mové el celular despacio apuntando al piso</div></div><button class="pill bS" id="tSalir" style="min-height:44px">✕ Terminar</button></div>
   <canvas id="tMini"></canvas>
-  <div class="fila2"><button id="tPuerta">🚪 Puerta</button><button id="tVentana">🪟 Ventana</button><button id="tCerrar">⟲ Cerrar plano</button></div>
+  <div class="fila2"><button id="tPuerta">🚪 Puerta</button><button id="tVentana">🪟 Ventana</button><button id="tTecho">↕ Techo</button><button id="tCerrar">⟲ Cerrar plano</button></div>
   <div class="abajoT"><button class="bS" id="tDeshacer">↶ Deshacer</button><button class="bS" id="tCurva">〰️ Curva</button><button class="bP" id="tTrazar">📍 Primera esquina</button></div>
 </div>
 
@@ -617,8 +620,11 @@ function mostrarPlano(datos, titulo) {
   const filas = p.piezas.map((z) => z.tipo === 'curva' ? `<tr><td>Curva ${++nC}</td><td>R ${metros(z.radio)}</td><td>arco ${metros(z.arco)}</td></tr>` : `<tr><td>Pared ${++nR}</td><td colspan="2">${metros(z.largo)}</td></tr>`).join('');
   const abs = abiertas.map((a) => `<tr><td>${a.tipo === 'puerta' ? 'Puerta' : 'Ventana'}</td><td colspan="2">${metros(Math.hypot(a.a[0] - a.b[0], a.a[1] - a.b[1]))}</td></tr>`).join('');
   $('plTabla').innerHTML = `<table><tbody>${filas}${abs}<tr><td><b>Perímetro</b></td><td colspan="2"><b>${metros(p.perimetro)}</b></td></tr>${p.cerrado ? `<tr><td><b>Superficie</b></td><td colspan="2"><b>${p.area.toFixed(2).replace('.', ',')} m²</b></td></tr>` : ''}</tbody></table>`;
+  $('plAlto').value = datos.alto ? datos.alto.toFixed(2) : ''; $('plAlto').placeholder = '2.60';
+  $('plAltoNota').textContent = datos.alto ? '(medido)' : '(sin medir: tocá ↕ Techo al medir)';
   $('resPlano').hidden = false; $('plEstado').textContent = '';
 }
+$('plAlto').onchange = () => { const v = parseFloat(String($('plAlto').value).replace(',', '.')); if (PL.datos) { if (v >= 2 && v <= 6) PL.datos.alto = Math.round(v * 100) / 100; else delete PL.datos.alto; $('plAltoNota').textContent = PL.datos.alto ? '' : '(se usa 2,60)'; } };
 function textoPlano() {
   const p = PL.plano; let nR = 0, nC = 0;
   return p.piezas.map((z) => z.tipo === 'curva' ? `Curva ${++nC}: radio ${metros(z.radio)}, arco ${metros(z.arco)}` : `Pared ${++nR}: ${metros(z.largo)}`).join('\n') + `\nPerímetro: ${metros(p.perimetro)}` + (p.cerrado ? `\nSuperficie: ${p.area.toFixed(2).replace('.', ',')} m²` : '') + '\n— Cinta Interior · The DOM Studio Web';
@@ -637,19 +643,19 @@ $('bPlJson').onclick = () => bajar('plano-cinta-interior.json', new Blob([JSON.s
 $('bPlCop').onclick = (e) => copiar(textoPlano(), e.target);
 $('bPlBor').onclick = () => { PL.datos = PL.plano = null; $('resPlano').hidden = true; };
 $('fPlano').onchange = async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const j = JSON.parse(await f.text());
-    if (Array.isArray(j.segs)) mostrarPlano({ modo: 'esquinas', segs: j.segs, vc: j.vc || null, cerrar: !!j.cerrar, cierreCurvo: !!j.cierreCurvo, aberturas: j.aberturas || [] }, 'Plano guardado');
+    if (Array.isArray(j.segs)) mostrarPlano({ modo: 'esquinas', segs: j.segs, vc: j.vc || null, cerrar: !!j.cerrar, cierreCurvo: !!j.cierreCurvo, aberturas: j.aberturas || [], ...(j.alto > 0 ? { alto: j.alto } : {}) }, 'Plano guardado');
     else if (Array.isArray(j.tramos)) mostrarPlano({ tramos: j.tramos, aberturas: j.aberturas || [], cerrar: !!j.cerrar }, 'Plano guardado');
     else throw 0; } catch { $('plEstado').textContent = 'Ese archivo no es un plano de Cinta Interior.'; } };
 
 // ════════ PLANO COMPLETO (varios ambientes unidos por sus puertas) ════════
-const CJ = { ambs: [], uniones: [], raiz: 0, giro: 0, svg: '', conj: null };
-const cjGuardar = () => { try { localStorage.setItem('cinta_conjunto', JSON.stringify({ ambientes: CJ.ambs.map((a) => ({ nombre: a.nombre, datos: a.datos })), uniones: CJ.uniones, raiz: CJ.raiz, giro: CJ.giro })); } catch {} };
+const CJ = { ambs: [], uniones: [], raiz: 0, giro: 0, svg: '', conj: null, alto: null };
+const cjGuardar = () => { try { localStorage.setItem('cinta_conjunto', JSON.stringify({ ambientes: CJ.ambs.map((a) => ({ nombre: a.nombre, datos: a.datos })), uniones: CJ.uniones, raiz: CJ.raiz, giro: CJ.giro, alto: CJ.alto })); } catch {} };
 function cjCargar(j) {
   CJ.ambs = []; (j.ambientes || []).forEach((a) => { try { CJ.ambs.push(prepararAmbiente(a.nombre, a.datos)); } catch {} });
-  CJ.uniones = (j.uniones || []).filter((u) => CJ.ambs[u.hijo] && CJ.ambs[u.padre]); CJ.raiz = Math.min(j.raiz || 0, Math.max(0, CJ.ambs.length - 1)); CJ.giro = j.giro || 0;
+  CJ.uniones = (j.uniones || []).filter((u) => CJ.ambs[u.hijo] && CJ.ambs[u.padre]); CJ.raiz = Math.min(j.raiz || 0, Math.max(0, CJ.ambs.length - 1)); CJ.giro = j.giro || 0; CJ.alto = j.alto > 0 ? j.alto : null;
 }
 try { const j = JSON.parse(localStorage.getItem('cinta_conjunto') || 'null'); if (j) cjCargar(j); } catch {}
-const datosEsquinas = (j) => ({ modo: 'esquinas', segs: j.segs, vc: j.vc || null, cerrar: true, cierreCurvo: !!j.cierreCurvo, aberturas: j.aberturas || [] });
+const datosEsquinas = (j) => ({ modo: 'esquinas', segs: j.segs, vc: j.vc || null, cerrar: true, cierreCurvo: !!j.cierreCurvo, aberturas: j.aberturas || [], ...(j.alto > 0 ? { alto: j.alto } : {}) });
 function cjSumar(nombre, datos) {
   if (!datos || !Array.isArray(datos.segs) || datos.segs.length < 2) return 'Ese plano no tiene esquinas suficientes.';
   let a; try { a = prepararAmbiente(nombre, datosEsquinas(datos)); } catch { return 'No se pudo leer ese plano.'; }
@@ -678,12 +684,18 @@ function cjPintar() {
     if (con !== '' && A[i].puertas.length) { const [j, k] = con.split(':').map(Number); CJ.uniones.push({ hijo: i, ph, padre: j, pp: k }); }
     cjGuardar(); cjPintar();
   });
+  // alto: el que se escribió, o el mediano de los ambientes que lo midieron
+  const medidos = A.map((a) => a.datos.alto).filter((x) => x > 0).sort((x, y) => x - y), altoMed = medidos.length ? medidos[medidos.length >> 1] : null;
+  $('cjAlto').value = CJ.alto ? CJ.alto.toFixed(2) : altoMed ? altoMed.toFixed(2) : ''; $('cjAlto').placeholder = '2.60';
+  $('cjAltoNota').textContent = CJ.alto ? '(escrito)' : altoMed ? `(medido en ${medidos.length} ambiente${medidos.length > 1 ? 's' : ''})` : '(sin medir: se usa 2,60)';
+  CJ.altoUsar = CJ.alto || altoMed || null;
   if (!A.length) { $('cjSvg').innerHTML = ''; $('cjNota').textContent = ''; CJ.svg = ''; return; }
   CJ.conj = armarConjunto(A, CJ.uniones, { raiz: CJ.raiz });
   CJ.svg = svgConjunto(CJ.conj, { titulo: 'Plano completo', giro: CJ.giro, numeros: false });
   $('cjSvg').innerHTML = svgConjunto(CJ.conj, { titulo: 'Plano completo', giro: CJ.giro }).replace('<svg ', '<svg style="width:100%;height:auto;display:block" ');
   const c = CJ.conj; $('cjNota').textContent = [c.superposicion > 0.3 ? `⚠️ Hay ambientes que se pisan (unos ${c.superposicion.toFixed(1).replace('.', ',')} m²): revisá las uniones.` : '', c.sueltos.length ? `${c.sueltos.length} ambiente${c.sueltos.length > 1 ? 's' : ''} sin unir, al costado.` : ''].filter(Boolean).join(' ');
 }
+$('cjAlto').onchange = () => { const v = parseFloat(String($('cjAlto').value).replace(',', '.')); CJ.alto = v >= 2 && v <= 6 ? Math.round(v * 100) / 100 : null; cjGuardar(); cjPintar(); };
 $('bCjMostrar').onclick = () => { cjPintar(); $('cjCard').scrollIntoView({ behavior: 'smooth' }); };
 $('bPlSumar').onclick = () => {
   if (!PL.datos || !PL.datos.segs) { $('plEstado').textContent = 'Este plano es de la versión anterior: medilo de nuevo con 📍 Esquinas para sumarlo.'; return; }
@@ -699,18 +711,18 @@ $('fCj').onchange = async (e) => {
 $('bCjArmar').onclick = () => { if (CJ.ambs.length < 2) { $('cjNota').textContent = 'Sumá al menos dos ambientes.'; return; } const r = proponerUniones(CJ.ambs); CJ.uniones = r.uniones; CJ.raiz = r.raiz; cjGuardar(); cjPintar(); };
 $('bCjGirar').onclick = () => { CJ.giro = (CJ.giro + 1) % 4; cjGuardar(); cjPintar(); };
 // Planos 3D (versión FINANCO): el plano viaja por el almacenamiento del navegador (misma dirección thedomstudioweb.github.io)
-function abrir3D(conj, nombre, giro) {
-  let data; try { data = aPlanos3D(conj, { giro }); } catch { return 'No se pudo convertir el plano.'; }
+function abrir3D(conj, nombre, giro, alto) {
+  let data; try { data = aPlanos3D(conj, { giro, alto }); } catch { return 'No se pudo convertir el plano.'; }
   if (!data.walls.length) return 'El plano no tiene paredes para pasar.';
   try { localStorage.setItem('cinta-planos3d', JSON.stringify({ nombre, fecha: Date.now(), superficie: conj.area, data })); } catch { return 'No se pudo guardar el plano en este celular.'; }
   location.href = '../../financo-planos/#cinta'; return '';
 }
-$('bCj3D').onclick = () => { if (!CJ.conj || !CJ.ambs.length) { $('cjNota').textContent = 'Sumá al menos un ambiente.'; return; } const e = abrir3D(CJ.conj, 'Plano completo (' + CJ.ambs.length + ' ambientes)', CJ.giro); if (e) $('cjNota').textContent = e; };
+$('bCj3D').onclick = () => { if (!CJ.conj || !CJ.ambs.length) { $('cjNota').textContent = 'Sumá al menos un ambiente.'; return; } const e = abrir3D(CJ.conj, 'Plano completo (' + CJ.ambs.length + ' ambientes)', CJ.giro, CJ.altoUsar); if (e) $('cjNota').textContent = e; };
 $('bPl3D').onclick = () => {
   if (!PL.datos || !PL.datos.segs) { $('plEstado').textContent = 'Este plano es de la versión anterior: medilo de nuevo con 📍 Esquinas.'; return; }
   let a; try { a = prepararAmbiente($('plNombre').value.trim() || 'Ambiente', datosEsquinas(PL.datos)); } catch { a = null; }
   if (!a || a.area < 0.3) { $('plEstado').textContent = 'Cerrá el plano (⟲ Cerrar plano) antes de pasarlo a 3D.'; return; }
-  const e = abrir3D(armarConjunto([a], []), a.nombre, 0); if (e) $('plEstado').textContent = e;
+  const e = abrir3D(armarConjunto([a], []), a.nombre, 0, PL.datos.alto || null); if (e) $('plEstado').textContent = e;
 };
 $('bCjDxf').onclick = () => CJ.conj && bajar('plano-completo-cinta-interior.dxf', new Blob([dxfConjunto(CJ.conj, { giro: CJ.giro })], { type: 'application/dxf' }));
 $('bCjSvg').onclick = () => CJ.svg && bajar('plano-completo-cinta-interior.svg', new Blob([CJ.svg], { type: 'image/svg+xml' }));

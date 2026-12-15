@@ -26,7 +26,7 @@ function correr(c0, k) {
   return out;
 }
 
-export function aPlanos3D(conj, { giro = 0 } = {}) {
+export function aPlanos3D(conj, { giro = 0, alto = null } = {}) {
   const g = giro * Math.PI / 2, R = (q) => [q[0] * Math.cos(g) - q[1] * Math.sin(g), q[0] * Math.sin(g) + q[1] * Math.cos(g)];
   // 1) paredes por su eje, con las aberturas de su ambiente
   let segs = [];
@@ -86,5 +86,5 @@ export function aPlanos3D(conj, { giro = 0 } = {}) {
   const P = walls.flatMap((w) => [w.a, w.b]);
   P.forEach((p, i) => P.forEach((q, j) => { if (j > i && d(p, q) < 0.04 && d(p, q) > 0) { const m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; p[0] = q[0] = m[0]; p[1] = q[1] = m[1]; } }));
   rooms.forEach((r) => { const q = T([r.x, r.y]); r.x = q[0]; r.y = q[1]; });
-  return { walls, items: [], rooms };
+  return { walls, items: [], rooms, ...(alto >= 2 && alto <= 6 ? { cfg: { h: Math.round(alto * 100) / 100 } } : {}) };
 }

@@ -39,12 +39,12 @@ export async function iniciarTrazado({ THREE, onFin, onError }) {
   }
 
   // ── Estado ──
-  const S = { esq: [], segs: [], aberturas: [], acciones: [], curva: null, pend: null, cerrar: false, vc: null, perdido: false, retomar: 0, rot: 0, base: 0 };
+  const S = { esq: [], segs: [], aberturas: [], acciones: [], curva: null, pend: null, cerrar: false, vc: null, perdido: false, retomar: 0, rot: 0, base: 0, techo: false, alto: null };
   // rot: giro (radianes) que se aplica a todo lo medido después de retomar, para que siga alineado con lo anterior.
   // base: primera esquina medida en el marco actual de la cámara (las anteriores quedaron en el marco viejo).
   const rot = (q, a) => [q[0] * Math.cos(a) - q[1] * Math.sin(a), q[0] * Math.sin(a) + q[1] * Math.cos(a)];
   let punto = null, piso = null, cam = null, rumbo = 0, viva = true, recorrido = 0, ultCam = null, listo = false, quieto = false;
-  const alturas = [], hist = [];
+  const alturas = [], hist = [], altos = []; let altoVivo = null;
   const mediana = (a) => { const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; };
   const d2 = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
   const fm = (v) => (v >= 1 ? v.toFixed(2).replace('.', ',') + ' m' : Math.round(v * 100) + ' cm');
@@ -56,7 +56,9 @@ export async function iniciarTrazado({ THREE, onFin, onError }) {
 
   function botones() {
     const n = S.esq.length;
-    $('tTrazar').textContent = !n ? '📍 Primera esquina' : S.retomar === 1 ? '📍 Retomar en la última esquina' : S.retomar === 2 ? '📍 Punto sobre la última pared' : S.curva ? '📍 Fin de la curva' : '📍 Esquina';
+    $('tTecho').textContent = S.techo ? '✕ Cancelar techo' : S.alto ? '↕ Techo ' + S.alto.toFixed(2).replace('.', ',') : '↕ Techo';
+    $('tTecho').classList.toggle('on', S.techo);
+    $('tTrazar').textContent = S.techo ? '📍 Fijar alto' : !n ? '📍 Primera esquina' : S.retomar === 1 ? '📍 Retomar en la última esquina' : S.retomar === 2 ? '📍 Punto sobre la última pared' : S.curva ? '📍 Fin de la curva' : '📍 Esquina';
     $('tCurva').textContent = S.curva ? '✕ Cancelar curva' : '〰️ Curva';
     $('tCurva').classList.toggle('on', !!S.curva);
     $('tPuerta').textContent = S.pend && S.pend.tipo === 'puerta' ? 'Puerta: otro lado' : '🚪 Puerta';
@@ -66,6 +68,10 @@ export async function iniciarTrazado({ THREE, onFin, onError }) {
   const vib = (p) => { try { navigator.vibrate?.(p); } catch {} };
   let pedirAncla = -1;
   $('tTrazar').onclick = () => {
+    if (S.techo) { // alto de techo: se fija el valor que se viene midiendo
+      if (altoVivo === null) { estado('Techo · —', 'Todavía no se ve el techo: apuntá a donde la pared toca el techo, despacio'); return; }
+      S.alto = Math.round(altoVivo * 100) / 100; S.techo = false; altos.length = 0; vib([20, 30, 20]); botones(); return;
+    }
     if (!listo || !punto || S.cerrar) return;
     const q = punto.slice();
     if (S.retomar === 1) { // después de perder la ubicación: 1) la última esquina se vuelve a tomar desde acá
@@ -101,6 +107,12 @@ export async function iniciarTrazado({ THREE, onFin, onError }) {
     if (!S.pend || S.pend.tipo !== tipo) S.pend = { tipo, k, a: off };
     else { S.aberturas.push({ tipo, k: S.pend.k, a: S.pend.a, b: rot([punto[0] - pos(S.pend.k)[0], punto[2] - pos(S.pend.k)[2]], S.rot) }); S.acciones.push('abertura'); S.pend = null; }
     vib(15); botones();
+  };
+  // ↕ Techo: se apunta a donde la pared se junta con el techo; la altura es la de esa línea menos la del piso
+  $('tTecho').onclick = () => {
+    if (S.techo) { S.techo = false; altos.length = 0; botones(); return; }
+    if (!listo || piso === null) { estado('Primero ubicate', 'Mové el celular apuntando al piso hasta que diga «Listo»'); return; }
+    S.techo = true; S.curva = null; S.pend = null; altos.length = 0; altoVivo = null; vib(15); botones();
   };
   $('tPuerta').onclick = () => abertura('puerta');
   $('tVentana').onclick = () => abertura('ventana');
@@ -206,6 +218,15 @@ export async function iniciarTrazado({ THREE, onFin, onError }) {
       }
     }
     listo = listo || (piso !== null && recorrido > 0.3);
+    // ↕ Techo: el punto donde la mira toca la pared (plano vertical) o el techo (plano horizontal mirando hacia abajo)
+    if (S.techo && piso !== null) {
+      let y = null;
+      for (const h of hits) { const H = h.getPose(ref).transform.matrix; if (Math.abs(H[5]) < 0.35 || H[5] < -0.9) { y = H[13]; break; } }
+      if (y === null && hitsP.length) y = hitsP[0].getPose(ref).transform.position.y;
+      const a = y === null ? null : y - piso;
+      if (a !== null && a > 1.8 && a < 6) { altos.push(a); if (altos.length > 20) altos.shift(); }
+      altoVivo = altos.length >= 5 ? mediana(altos) : null;
+    }
     // La mira siempre sobre el piso: la línea de la cámara cortada con el plano del piso. Así se marca la esquina justo
     // donde la pared toca el piso, aunque haya un mueble o un zócalo, y la mira no salta a una mesa.
     punto = null; let sobrePiso = false;
@@ -243,7 +264,8 @@ export async function iniciarTrazado({ THREE, onFin, onError }) {
 
     // Mensajes
     const n = S.esq.length;
-    if (!listo) estado('Ubicándose… ' + Math.min(99, Math.round(recorrido / 0.3 * 100)) + ' %', 'Mové el celular de lado a lado apuntando al piso');
+    if (S.techo) estado('Techo · ' + (altoVivo === null ? '—' : fm(altoVivo)), altoVivo === null ? 'Apuntá a donde la pared toca el techo (la línea de arriba), despacio' : 'Si el número se queda quieto, tocá 📍 Fijar alto');
+    else if (!listo) estado('Ubicándose… ' + Math.min(99, Math.round(recorrido / 0.3 * 100)) + ' %', 'Mové el celular de lado a lado apuntando al piso');
     else if (S.retomar === 1) estado('Retomar · paso 1 de 2', 'Se perdió la ubicación. Apuntá a la última esquina que marcaste (punto amarillo del mapa) y tocá 📍');
     else if (S.retomar === 2) estado('Retomar · paso 2 de 2', 'Ahora apuntá a la base de la última pared, lo más lejos posible de esa esquina (hacia la anterior), y tocá 📍. Así se recupera el rumbo');
     else if (S.pend) estado(S.pend.tipo === 'puerta' ? 'Puerta' : 'Ventana', 'Apuntá al otro lado y tocá de nuevo');
@@ -264,7 +286,7 @@ export async function iniciarTrazado({ THREE, onFin, onError }) {
     const segs = S.segs.filter((s) => !s.cierre).map((s) => ({ tipo: s.tipo, v: s.v, ...(s.tipo === 'curva' ? { m: s.m } : {}) }));
     const cierreCurvo = S.segs.find((s) => s.cierre);
     if (cierreCurvo) segs.push({ tipo: 'curva', v: cierreCurvo.v, m: cierreCurvo.m });
-    onFin({ modo: 'esquinas', segs, vc: cierreCurvo ? null : S.vc, cerrar: S.cerrar && !cierreCurvo, cierreCurvo: !!cierreCurvo, aberturas: S.aberturas });
+    onFin({ modo: 'esquinas', segs, vc: cierreCurvo ? null : S.vc, cerrar: S.cerrar && !cierreCurvo, cierreCurvo: !!cierreCurvo, aberturas: S.aberturas, ...(S.alto ? { alto: S.alto } : {}) });
   }
   function terminar() { viva = false; renderer.setAnimationLoop(null); entregar(); try { sesion.end(); } catch {} }
   sesion.addEventListener('end', () => {
