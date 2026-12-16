@@ -63,8 +63,8 @@ a.volver{color:var(--ac);text-decoration:none;font-size:14px}
 #tMini{position:absolute;right:12px;top:calc(110px + env(safe-area-inset-top,0px));width:min(46vw,230px);height:min(46vw,230px);border-radius:12px;border:1px solid rgba(255,255,255,.25)}
 #tMira{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.5)}
 #tMira.sin{border-color:var(--bad)}#tMira.est{border-color:var(--ac);border-style:dashed}
-#capaT .fila2{position:absolute;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;pointer-events:auto}
-#capaT .fila2 button{flex:1;min-height:48px;font-size:14px;background:rgba(42,51,64,.92);color:#fff;padding:8px 4px}
+#capaT .fila2{position:absolute;left:8px;right:8px;bottom:calc(84px + env(safe-area-inset-bottom,0px));display:flex;gap:5px;pointer-events:auto}
+#capaT .fila2 button{flex:1;min-width:0;min-height:48px;font-size:12.5px;background:rgba(42,51,64,.92);color:#fff;padding:8px 4px}
 #capaT .abajoT{position:absolute;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:1fr 1fr 1.6fr;gap:8px;pointer-events:auto}
 #tCurva.on,#tTecho.on{background:#4aa3ff;color:#06121f}
 #tMira.ok{border-color:#3ddc84}
@@ -139,6 +139,7 @@ b.onclick=async()=>{if(!ev){nota.textContent='Abrí el menú del navegador (⋮)
     🪟 <b>Ventana</b>: marcá un lado y el otro; después apuntá al <b>borde de abajo</b> de la ventana y tocá <b>📍 Fijar antepecho</b> (o «Saltar antepecho»). En 3D la ventana sale a esa altura.<br>
     ↕ <b>Techo</b>: después de marcar al menos dos esquinas, alejate de esa pared (2 o 3 m), tocá ↕ Techo y apuntá a su <b>línea de arriba</b>, donde toca el techo, <b>sin mirar el techo</b> (el techo liso hace perder la ubicación). Cuando el número se quede quieto, tocá <b>📍 Fijar alto</b>. Pasa a Planos 3D como alto de las paredes.<br>
     📐 <b>Todo a 90° (replanteo)</b>, en el plano: cada pared vale por su largo y en cada esquina dobla 90°; del recorrido solo se toma para qué lado dobla. Así una pérdida de ubicación o un rumbo corrido no tuercen el plano, y el mapa de la cámara también se dibuja a 90°. Debajo del plano hay una tabla: se puede corregir el largo de una pared (por ejemplo, medida con cinta), dar vuelta el giro de una esquina con ⇄ si dobla para el lado equivocado, o escribir otro ángulo (45°, 135°). Las esquinas en naranja conviene revisarlas.<br>
+    🚶 <b>Paso</b>: un vano sin puerta que separa dos ambientes (living y cocina, acceso y cocina). Se marca igual que una puerta (un lado y el otro) y sirve para unir los ambientes en el plano completo. Medir por ambientes, cortando en los pasos, evita las vueltas cortas que agrandan el error.<br>
     🎯 <b>Mira</b> (botón arriba a la izquierda): <b>piso</b> (normal, la esquina donde la pared toca el piso), <b>mueble</b> (la esquina donde la pared toca la mesada, o la arista de la pared por encima de la heladera; se baja a plomo) o <b>techo</b> (con el alto ya fijado, la esquina donde la pared toca el techo; se baja a plomo). Se puede cambiar en cada esquina. En techo, apuntá al rincón con las paredes a la vista: el techo liso solo hace perder la ubicación.<br>
     6. Con la última esquina marcada, tocá <b>⟲ Cerrar plano</b> (une con la primera) y <b>Terminar</b>.</div>
   </div>
@@ -264,11 +265,11 @@ Con foto, la medida es correcta solo sobre el mismo plano que la referencia y co
 <div id="capaT"><div id="tMira" class="sin"></div>
   <div class="arriba"><div class="pill"><div id="tVivo" style="font-size:20px;font-weight:800;color:var(--ac)">Buscando el piso…</div><div id="tNota">Mové el celular despacio apuntando al piso</div></div><button class="pill bS" id="tSalir" style="min-height:44px">✕ Terminar</button></div>
   <canvas id="tMini"></canvas><button id="tModo">🎯 Mira: piso</button>
-  <div class="fila2"><button id="tPuerta">🚪 Puerta</button><button id="tVentana">🪟 Ventana</button><button id="tTecho">↕ Techo</button><button id="tCerrar">⟲ Cerrar plano</button></div>
+  <div class="fila2"><button id="tPuerta">🚪 Puerta</button><button id="tPaso">🚶 Paso</button><button id="tVentana">🪟 Ventana</button><button id="tTecho">↕ Techo</button><button id="tCerrar">⟲ Cerrar plano</button></div>
   <div class="abajoT"><button class="bS" id="tDeshacer">↶ Deshacer</button><button class="bS" id="tCurva">〰️ Curva</button><button class="bP" id="tTrazar">📍 Primera esquina</button></div>
 </div>
 
-<footer>Cinta Digital <span style="opacity:.6">· versión 15/12 21:30</span> · Desarrollado por <a href="https://thedomstudioweb.github.io/">The DOM Studio Web</a></footer>
+<footer>Cinta Digital <span style="opacity:.6">· versión 16/12 11:45</span> · Desarrollado por <a href="https://thedomstudioweb.github.io/">The DOM Studio Web</a></footer>
 
 <script type="module">
 // ── Utilidades ──
@@ -864,6 +865,7 @@ import { prepararAmbiente, proponerUniones, armarConjunto, svgConjunto } from '.
 import { dxfPlano, dxfConjunto } from './dxf.js';
 import { aPlanos3D } from './a3d.js';
 const PL = { datos: null, plano: null, svg: '' };
+const cortas = (p) => p.piezas.filter((z) => z.tipo === 'recta' && z.largo < 0.25).map((z) => (z.i ?? 0) + 1).join(', ');
 function mostrarPlano(datos, titulo) {
   PL.datos = datos; PL.titulo = titulo;
   try { localStorage.setItem('cinta_ultimo_plano', JSON.stringify({ datos, titulo })); } catch {}
@@ -876,7 +878,7 @@ function mostrarPlano(datos, titulo) {
   pintarReplanteo();
   $('plSvg').innerHTML = PL.svg.replace('<svg ', '<svg style="width:100%;height:auto;display:block" ');
   $('plTitulo').textContent = titulo || 'Plano trazado';
-  $('plNota').textContent = (datos.ejemplo ? 'Ejemplo con datos simulados: un ambiente de 5 × 4 m con una pared curva de radio 3 m y una puerta. ' : '') + (p.cerrado ? (p.error_cierre > 0.02 ? 'Al cerrar, la diferencia entre el final y el comienzo fue de ' + metros(p.error_cierre) + ' y se repartió en todo el recorrido.' : '') : 'Plano abierto: para tener la superficie, tocá «Cerrar plano» después de la última esquina.');
+  $('plNota').textContent = (datos.ejemplo ? 'Ejemplo con datos simulados: un ambiente de 5 × 4 m con una pared curva de radio 3 m y una puerta. ' : '') + (p.cerrado ? (p.error_cierre > 0.2 ? '⚠ El plano no cierra bien: al volver al comienzo hubo ' + metros(p.error_cierre) + ' de diferencia, y repartida puede agrandar o achicar algún sector. Suele pasar donde hay muchas vueltas cortas (nichos, tabiques). Conviene medir esa zona como un ambiente aparte y unirlo con 🚶 Paso.' + (cortas(p) ? ' Paredes muy cortas: ' + cortas(p) + '.' : '') : p.error_cierre > 0.02 ? 'Al cerrar, la diferencia entre el final y el comienzo fue de ' + metros(p.error_cierre) + ' y se repartió en todo el recorrido.' : '') : 'Plano abierto: para tener la superficie, tocá «Cerrar plano» después de la última esquina.');
   let nR = 0, nC = 0;
   const filas = p.piezas.map((z) => z.tipo === 'curva' ? `<tr><td>Curva ${++nC}</td><td>R ${metros(z.radio)}</td><td>arco ${metros(z.arco)}</td></tr>` : `<tr><td>Pared ${++nR}</td><td colspan="2">${metros(z.largo)}</td></tr>`).join('');
   const abs = abiertas.map((a) => `<tr><td>${a.tipo === 'puerta' ? 'Puerta' : 'Ventana'}</td><td colspan="2">${metros(Math.hypot(a.a[0] - a.b[0], a.a[1] - a.b[1]))}</td></tr>`).join('');
@@ -988,7 +990,7 @@ function cjPintar() {
     if (CJ.raiz >= A.length) CJ.raiz = 0; cjGuardar(); cjPintar();
   });
   // Uniones: cada ambiente (menos el central) dice por qué puerta se une y con cuál
-  const pt = (a, k) => `${k + 1} (${metros(a.puertas[k].w)})`;
+  const pt = (a, k) => `${k + 1}${a.puertas[k].paso ? ' paso' : ''} (${metros(a.puertas[k].w)})`;
   $('cjUniones').innerHTML = A.length > 1 ? `<div class="lbl" style="margin-top:10px">Uniones</div>
     <label class="note" style="display:flex;gap:8px;align-items:center;text-align:left">Ambiente central <select id="cjRaiz">${A.map((a, i) => `<option value="${i}" ${i === CJ.raiz ? 'selected' : ''}>${esc(a.nombre)}</option>`).join('')}</select></label>
     ${A.map((a, i) => { if (i === CJ.raiz) return ''; const u = CJ.uniones.find((x) => x.hijo === i);

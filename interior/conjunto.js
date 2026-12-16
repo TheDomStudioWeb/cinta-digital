@@ -37,7 +37,7 @@ export function prepararAmbiente(nombre, datos) {
     let u = [(B[0] - A[0]) / w, (B[1] - A[1]) / w];
     const m = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
     if (!dentro([m[0] - u[1] * 0.06, m[1] + u[0] * 0.06], c)) { [A, B] = [B, A]; u = [-u[0], -u[1]]; }
-    (a.tipo === 'puerta' ? puertas : ventanas).push({ A, B, m, u, w, ...(a.ant != null ? { ant: a.ant } : {}) });
+    (a.tipo === 'puerta' || a.tipo === 'paso' ? puertas : ventanas).push({ A, B, m, u, w, ...(a.tipo === 'paso' ? { paso: true } : {}), ...(a.ant != null ? { ant: a.ant } : {}) }); // un paso (vano sin puerta) une ambientes igual que una puerta
   });
   // muestras cada 12 cm dentro del ambiente (para medir si dos ambientes se pisan)
   const xs = c.map((q) => q[0]), ys = c.map((q) => q[1]), muestras = [];
@@ -90,7 +90,7 @@ export function armarConjunto(ambs, uniones, { raiz = 0 } = {}) {
     nombre: a.nombre, area: a.area, suelto: sueltos.includes(i),
     contorno: a.contorno.map((q) => R(mover(poses[i], q))),
     piezas: a.piezas.filter((z) => z.tipo === 'recta').map((z) => ({ desde: R(mover(poses[i], z.desde)), hasta: R(mover(poses[i], z.hasta)), largo: z.largo })),
-    puertas: a.puertas.map((p, k) => ({ a: R(mover(poses[i], p.A)), b: R(mover(poses[i], p.B)), w: p.w, n: k + 1, unida: usadas.has(i + ':' + k) })),
+    puertas: a.puertas.map((p, k) => ({ a: R(mover(poses[i], p.A)), b: R(mover(poses[i], p.B)), w: p.w, n: k + 1, ...(p.paso ? { paso: true } : {}), unida: usadas.has(i + ':' + k) })),
     ventanas: a.ventanas.map((p) => ({ a: R(mover(poses[i], p.A)), b: R(mover(poses[i], p.B)), w: p.w, ...(p.ant != null ? { ant: p.ant } : {}) }))
   }));
   return { ambientes: salida, area: ambs.reduce((t, a) => t + a.area, 0), sueltos, superposicion: superposicion(ambs, poses) };
@@ -164,7 +164,7 @@ export function svgConjunto(conj, { titulo = 'Plano completo', giro = 0, ancho =
   const grid = []; for (let x = Math.ceil(minX); x <= maxX; x++) grid.push(`<line x1="${X(x).toFixed(1)}" y1="${Z(minZ) - 10}" x2="${X(x).toFixed(1)}" y2="${Z(maxZ) + 10}"/>`); for (let z = Math.ceil(minZ); z <= maxZ; z++) grid.push(`<line x1="${X(minX) - 10}" y1="${Z(z).toFixed(1)}" x2="${X(maxX) + 10}" y2="${Z(z).toFixed(1)}"/>`);
   const salas = A.map((a, i) => `<polygon points="${pts(a.contorno)}" fill="${COLORES[i % COLORES.length]}" stroke="#1f2a37" stroke-width="3.5" stroke-linejoin="round"/>`).join('');
   const aberturas = A.map((a) => a.ventanas.map((p) => `<line x1="${X(p.a[0]).toFixed(1)}" y1="${Z(p.a[1]).toFixed(1)}" x2="${X(p.b[0]).toFixed(1)}" y2="${Z(p.b[1]).toFixed(1)}" stroke="#1565c0" stroke-width="8" stroke-linecap="round"/>`).join('')
-    + a.puertas.map((p) => `<line x1="${X(p.a[0]).toFixed(1)}" y1="${Z(p.a[1]).toFixed(1)}" x2="${X(p.b[0]).toFixed(1)}" y2="${Z(p.b[1]).toFixed(1)}" stroke="#2e7d32" stroke-width="8" stroke-linecap="round"/>`).join('')).join('');
+    + a.puertas.map((p) => `<line x1="${X(p.a[0]).toFixed(1)}" y1="${Z(p.a[1]).toFixed(1)}" x2="${X(p.b[0]).toFixed(1)}" y2="${Z(p.b[1]).toFixed(1)}" stroke="${p.paso ? '#ef6c00' : '#2e7d32'}" stroke-width="8" stroke-linecap="round"${p.paso ? ' stroke-dasharray="12 8"' : ''}/>`).join('')).join('');
   // número de cada puerta, hacia adentro de su ambiente (para elegir las uniones)
   const nums = A.map((a) => { const c = a.contorno, cx = c.reduce((t, q) => t + q[0], 0) / c.length, cz = c.reduce((t, q) => t + q[1], 0) / c.length;
     return a.puertas.map((p) => { const mx = (p.a[0] + p.b[0]) / 2, mz = (p.a[1] + p.b[1]) / 2, vx = cx - mx, vz = cz - mz, L = Math.hypot(vx, vz) || 1, tx = X(mx) + vx / L * 16, tz = Z(mz) + vz / L * 16;

@@ -12,7 +12,7 @@ function documento(entidades) {
   return [
     '0', 'SECTION', '2', 'HEADER', '9', '$ACADVER', '1', 'AC1009', '9', '$INSUNITS', '70', '6', '0', 'ENDSEC',
     '0', 'SECTION', '2', 'TABLES', '0', 'TABLE', '2', 'LAYER', '70', '5',
-    ...capa('0', 7), ...capa('MUROS', 7), ...capa('PUERTAS', 3), ...capa('VENTANAS', 5), ...capa('TEXTOS', 8),
+    ...capa('0', 7), ...capa('MUROS', 7), ...capa('PUERTAS', 3), ...capa('PASOS', 30), ...capa('VENTANAS', 5), ...capa('TEXTOS', 8),
     '0', 'ENDTAB', '0', 'ENDSEC',
     '0', 'SECTION', '2', 'ENTITIES', ...entidades, '0', 'ENDSEC', '0', 'EOF'
   ].join('\r\n') + '\r\n';
@@ -30,7 +30,7 @@ export function dxfPlano(plano, aberturas = [], titulo = 'Plano') {
     if (pz.tipo === 'recta') { e.push(...linea('MUROS', pz.desde, pz.hasta)); const m = [(pz.desde[0] + pz.hasta[0]) / 2, (pz.desde[1] + pz.hasta[1]) / 2]; e.push(...texto(m, f2(pz.largo) + ' m', 0.1)); }
     else { const P = pz.puntos || [pz.desde, pz.hasta]; for (let i = 1; i < P.length; i++) e.push(...linea('MUROS', P[i - 1], P[i])); }
   });
-  aberturas.forEach((a) => e.push(...linea(a.tipo === 'puerta' ? 'PUERTAS' : 'VENTANAS', a.a, a.b)));
+  aberturas.forEach((a) => e.push(...linea(a.tipo === 'puerta' ? 'PUERTAS' : a.tipo === 'paso' ? 'PASOS' : 'VENTANAS', a.a, a.b)));
   const c = centro(plano.contorno), zs = plano.contorno.map((q) => q[1]);
   e.push(...texto([c[0], Math.min(...zs) - 0.5], titulo + (plano.cerrado ? ' - ' + f2(plano.area) + ' m2' : ''), 0.2));
   return documento(e);
@@ -43,7 +43,7 @@ export function dxfConjunto(conj, { titulo = 'Plano completo', giro = 0 } = {}) 
   conj.ambientes.forEach((a) => {
     const C = a.contorno.map(R);
     e.push(...contorno('MUROS', C, true));
-    a.puertas.forEach((p) => e.push(...linea('PUERTAS', R(p.a), R(p.b))));
+    a.puertas.forEach((p) => e.push(...linea(p.paso ? 'PASOS' : 'PUERTAS', R(p.a), R(p.b))));
     a.ventanas.forEach((p) => e.push(...linea('VENTANAS', R(p.a), R(p.b))));
     const xs = C.map((q) => q[0]), zs = C.map((q) => q[1]), c = centro(C);
     e.push(...texto(c, a.nombre, 0.18));

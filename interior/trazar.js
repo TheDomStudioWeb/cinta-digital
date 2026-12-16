@@ -67,8 +67,9 @@ export async function iniciarTrazado({ THREE, onFin, onError, recto = false }) {
     $('tCurva').textContent = S.curva ? '✕ Cancelar curva' : '〰️ Curva';
     $('tCurva').classList.toggle('on', !!S.curva);
     $('tPuerta').textContent = S.pend && S.pend.tipo === 'puerta' ? 'Puerta: otro lado' : '🚪 Puerta';
+    $('tPaso').textContent = S.pend && S.pend.tipo === 'paso' ? 'Paso: otro lado' : '🚶 Paso';
     $('tVentana').textContent = S.antep !== null ? 'Saltar antepecho' : S.pend && S.pend.tipo === 'ventana' ? 'Ventana: otro lado' : '🪟 Ventana';
-    $('tCerrar').textContent = S.cerrar ? '✓ Cerrado' : '⟲ Cerrar plano';
+    $('tCerrar').textContent = S.cerrar ? '✓ Cerrado' : '⟲ Cerrar';
   }
   const vib = (p) => { try { navigator.vibrate?.(p); } catch {} };
   let pedirAncla = -1;
@@ -133,6 +134,7 @@ export async function iniciarTrazado({ THREE, onFin, onError, recto = false }) {
     S.techo = true; S.curva = null; S.pend = null; altos.length = 0; altoVivo = null; vib(15); botones();
   };
   $('tPuerta').onclick = () => abertura('puerta');
+  $('tPaso').onclick = () => abertura('paso'); // vano sin puerta entre dos ambientes (living y cocina, acceso y cocina)
   $('tVentana').onclick = () => { if (S.antep !== null) { S.antep = null; ants.length = 0; vib(15); botones(); return; } abertura('ventana'); };
   $('tCerrar').onclick = () => {
     if (S.cerrar) { S.cerrar = false; S.vc = null; if (S.acciones[S.acciones.length - 1] === 'cerrar') S.acciones.pop(); const u = S.segs[S.segs.length - 1]; if (u && u.cierre) S.segs.pop(); botones(); redibujar(); return; }
@@ -199,7 +201,7 @@ export async function iniciarTrazado({ THREE, onFin, onError, recto = false }) {
     if (S.cerrar && !S.segs.some((s) => s.cierre) && n) linea(ult, null, V[0]);
     if (S.curva && n) linea(ult, S.curva.m, vivo);
     else if (n && vivo && !S.cerrar) { mx.setLineDash([4 * devicePixelRatio, 4 * devicePixelRatio]); mx.strokeStyle = '#fff'; mx.lineWidth = 2 * devicePixelRatio; linea(ult, null, vivo); mx.setLineDash([]); }
-    S.aberturas.forEach((a) => { const b0 = V[a.k]; if (!b0) return; mx.strokeStyle = a.tipo === 'puerta' ? '#3ecf8e' : '#4aa3ff'; mx.lineWidth = 6 * devicePixelRatio; mx.beginPath(); mx.moveTo(X(b0[0] + a.a[0]), Z(b0[1] + a.a[1])); mx.lineTo(X(b0[0] + a.b[0]), Z(b0[1] + a.b[1])); mx.stroke(); });
+    S.aberturas.forEach((a) => { const b0 = V[a.k]; if (!b0) return; mx.strokeStyle = a.tipo === 'puerta' ? '#3ecf8e' : a.tipo === 'paso' ? '#ff9800' : '#4aa3ff'; mx.lineWidth = 6 * devicePixelRatio; mx.beginPath(); mx.moveTo(X(b0[0] + a.a[0]), Z(b0[1] + a.a[1])); mx.lineTo(X(b0[0] + a.b[0]), Z(b0[1] + a.b[1])); mx.stroke(); });
     V.slice(0, n).forEach((q, i) => { mx.fillStyle = i ? '#f5b301' : '#3ecf8e'; mx.beginPath(); mx.arc(X(q[0]), Z(q[1]), (i === n - 1 ? 6 : 4) * devicePixelRatio, 0, 7); mx.fill(); });
     if (yo) { // vos, con la dirección hacia donde mirás
       const px = X(yo[0]), pz = Z(yo[1]), r = 6 * devicePixelRatio, ru = rumbo + (n ? S.rot + dRec : 0);
@@ -338,7 +340,7 @@ export async function iniciarTrazado({ THREE, onFin, onError, recto = false }) {
     else if (!listo) estado('Ubicándose… ' + Math.min(99, Math.round(recorrido / 0.3 * 100)) + ' %', 'Mové el celular de lado a lado apuntando al piso');
     else if (S.retomar === 1) estado('Retomar · paso 1 de 2', 'Se perdió la ubicación. Apuntá a la última esquina que marcaste (punto amarillo del mapa) y tocá 📍');
     else if (S.retomar === 2) estado('Retomar · paso 2 de 2', 'Ahora apuntá a la base de la última pared, lo más lejos posible de esa esquina (hacia la anterior), y tocá 📍. Así se recupera el rumbo');
-    else if (S.pend) estado(S.pend.tipo === 'puerta' ? 'Puerta' : 'Ventana', 'Apuntá al otro lado y tocá de nuevo');
+    else if (S.pend) estado(S.pend.tipo === 'puerta' ? 'Puerta' : S.pend.tipo === 'paso' ? 'Paso' : 'Ventana', 'Apuntá al otro lado y tocá de nuevo');
     else if (S.cerrar) estado('Plano cerrado · ' + fm(largoTotal() + (S.vc ? Math.hypot(...S.vc) : 0)), 'Tocá Terminar para ver el plano con sus medidas');
     else if (!n) estado(punto ? 'Listo' : 'Buscando el piso…', punto ? (fuenteMira === 'techo' ? 'Mira en el techo: apuntá a la esquina de arriba, donde las paredes tocan el techo, y tocá 📍 Primera esquina' : 'Apuntá a una esquina, donde la pared toca el piso (o, con el alto fijado, donde toca el techo), y tocá 📍 Primera esquina') : 'Mové el celular apuntando al piso');
     else if (S.curva) { let L = 0; const mm = S.curva.m; for (let i = 1; i < mm.length; i++) L += Math.hypot(mm[i][0] - mm[i - 1][0], mm[i][1] - mm[i - 1][1]); estado('Curva · ' + fm(L), 'Seguí la base de la pared curva con la mira y tocá 📍 al llegar a la esquina'); }

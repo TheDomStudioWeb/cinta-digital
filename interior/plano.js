@@ -240,8 +240,8 @@ export function svgPlano(plano, aberturas = [], { titulo = 'Plano trazado', anch
     return `<g><rect x="${ox - t.length * 4.2 - 6}" y="${oz - 12}" width="${t.length * 8.4 + 12}" height="22" rx="6" fill="#fff" stroke="${pz.tipo === 'curva' ? '#c77700' : '#1f2a37'}"/><text x="${ox}" y="${oz + 4}" text-anchor="middle" fill="${pz.tipo === 'curva' ? '#c77700' : '#1f2a37'}">${t}</text></g>`;
   }).join('');
   const abs = aberturas.map((a) => { // la etiqueta va hacia adentro del ambiente, para no pisar la medida de la pared
-    const mx = (a.a[0] + a.b[0]) / 2, mz = (a.a[1] + a.b[1]) / 2, vx = cx - mx, vz = cz - mz, L = Math.hypot(vx, vz) || 1, col = a.tipo === 'puerta' ? '#2e7d32' : '#1565c0';
-    return `<line x1="${X(a.a[0])}" y1="${Z(a.a[1])}" x2="${X(a.b[0])}" y2="${Z(a.b[1])}" stroke="${col}" stroke-width="10" stroke-linecap="round"/><text x="${X(mx) + vx / L * 60}" y="${Z(mz) + vz / L * 30 + 4}" text-anchor="middle" fill="${col}" font-size="13" font-weight="700">${a.tipo === 'puerta' ? 'Puerta' : 'Ventana'} ${metros(d(a.a, a.b))}${a.ant != null ? ' · antepecho ' + metros(a.ant) : ''}</text>`;
+    const mx = (a.a[0] + a.b[0]) / 2, mz = (a.a[1] + a.b[1]) / 2, vx = cx - mx, vz = cz - mz, L = Math.hypot(vx, vz) || 1, col = a.tipo === 'puerta' ? '#2e7d32' : a.tipo === 'paso' ? '#ef6c00' : '#1565c0';
+    return `<line x1="${X(a.a[0])}" y1="${Z(a.a[1])}" x2="${X(a.b[0])}" y2="${Z(a.b[1])}" stroke="${col}" stroke-width="10" stroke-linecap="round"${a.tipo === 'paso' ? ' stroke-dasharray="14 10"' : ''}/><text x="${X(mx) + vx / L * 60}" y="${Z(mz) + vz / L * 30 + 4}" text-anchor="middle" fill="${col}" font-size="13" font-weight="700">${a.tipo === 'puerta' ? 'Puerta' : a.tipo === 'paso' ? 'Paso' : 'Ventana'} ${metros(d(a.a, a.b))}${a.ant != null ? ' · antepecho ' + metros(a.ant) : ''}</text>`;
   }).join('');
   const barra = Math.max(1, Math.round(2 / esc * 100) / 100 > 1 ? 1 : 1);
   const resumen = [plano.cerrado ? 'Superficie ' + f2(plano.area) + ' m²' : 'Recorrido abierto', 'Perímetro ' + metros(plano.perimetro)].join(' · ');
