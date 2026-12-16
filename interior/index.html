@@ -268,7 +268,7 @@ Con foto, la medida es correcta solo sobre el mismo plano que la referencia y co
   <div class="abajoT"><button class="bS" id="tDeshacer">↶ Deshacer</button><button class="bS" id="tCurva">〰️ Curva</button><button class="bP" id="tTrazar">📍 Primera esquina</button></div>
 </div>
 
-<footer>Cinta Digital <span style="opacity:.6">· versión 15/12 21:05</span> · Desarrollado por <a href="https://thedomstudioweb.github.io/">The DOM Studio Web</a></footer>
+<footer>Cinta Digital <span style="opacity:.6">· versión 15/12 21:30</span> · Desarrollado por <a href="https://thedomstudioweb.github.io/">The DOM Studio Web</a></footer>
 
 <script type="module">
 // ── Utilidades ──
@@ -276,7 +276,21 @@ const $ = (id) => document.getElementById(id);
 const cm = (m) => { const v = m * 100; return v >= 100 ? (v / 100).toFixed(2).replace('.', ',') + ' m' : v.toFixed(1).replace('.', ',') + ' cm'; };
 const m2 = (a) => a.toFixed(2).replace('.', ',') + ' m²';
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-function bajar(nombre, blob) { if (/\.json$/i.test(nombre)) blob = new Blob([blob], { type: 'application/octet-stream' }); const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = nombre; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
+// Guardar un archivo. En el celular la descarga directa a veces no hace nada (sobre todo con la app instalada): ahí se
+// abre el menú Compartir del teléfono, para guardarlo en Archivos/Drive o mandarlo por WhatsApp. Un JSON que el
+// teléfono no acepte compartir sale como .txt (Cinta lo abre igual).
+function descargar(nombre, blob) { if (/\.json$/i.test(nombre)) blob = new Blob([blob], { type: 'application/octet-stream' }); const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = nombre; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); }
+function bajar(nombre, blob) {
+  const movil = matchMedia('(pointer: coarse)').matches;
+  if (movil && navigator.canShare) {
+    const tipo = blob.type || 'application/octet-stream';
+    const op = [new File([blob], nombre, { type: tipo })];
+    if (/\.json$/i.test(nombre)) op.push(new File([blob], nombre.replace(/\.json$/i, '.txt'), { type: 'text/plain' }));
+    const f = op.find((x) => { try { return navigator.canShare({ files: [x] }); } catch { return false; } });
+    if (f) { navigator.share({ files: [f], title: nombre }).catch((e) => { if (!e || e.name !== 'AbortError') descargar(nombre, blob); }); return; }
+  }
+  descargar(nombre, blob);
+}
 async function copiar(t, el) { try { await navigator.clipboard.writeText(t); el.textContent = '✓ Copiado'; } catch { el.textContent = 'No se pudo copiar'; } setTimeout(() => el.textContent = '📋 Copiar', 2000); }
 
 // Pestañas
