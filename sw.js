@@ -1,8 +1,8 @@
 /* Cinta Digital · funciona sin conexión e instalable (The DOM Studio Web)
    Las páginas y el código propios se piden primero a la red (así siempre llega lo último) y, sin conexión, salen
    de lo guardado. Las librerías de afuera (three.js, Leaflet, fuentes) se guardan la primera vez y se usan de ahí. */
-const VERSION = 'cinta-v3';
-const PROPIOS = ['./', 'index.html', '3d.html', 'mapa.html', 'informe.html', 'manifest.webmanifest',
+const VERSION = 'cinta-v4';
+const PROPIOS = ['./', 'index.html', '3d.html', 'mapa.html', 'informe.html', 'pc.css', 'pc.js', 'manifest.webmanifest',
   'interior/', 'interior/index.html', 'interior/plano.js', 'interior/trazar.js', 'interior/conjunto.js', 'interior/a3d.js', 'interior/dxf.js', 'interior/contar.js', 'interior/ejemplo-contar.jpg',
   'icons/icono-192.png', 'icons/icono-512.png', 'icons/icono-maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-48.png'];
 const AFUERA = /^https:\/\/(cdn\.jsdelivr\.net|unpkg\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)\//;

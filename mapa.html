@@ -17,11 +17,13 @@
 .sig{position:absolute;bottom:22px;left:10px;z-index:1000;background:rgba(14,17,22,.88);color:#8a96a8;padding:5px 9px;border-radius:7px;font-size:11px}.sig a{color:#f5b301;text-decoration:none}
 .lab{color:#fff;font-weight:700;font-size:12px;text-shadow:0 0 4px #000,0 0 6px #000;text-align:center}
 .leaflet-popup-content{font-size:13px;line-height:1.45}
-</style></head><body>
+.pc{display:none}
+</style><link rel="stylesheet" href="pc.css" media="(min-width:1000px)"></head><body class="p-mapa">
+<div class="barra pc"><strong>Cinta <span>Digital</span></strong><nav class="pc" aria-label="Secciones"><a href="./">Terreno</a><a href="mapa.html" aria-current="page">Mapa</a><a href="3d.html">3D</a><a href="informe.html">Informe</a><a href="interior/">Interior</a></nav></div>
 <div id="map"></div>
 <div class="panel"><h1>Terreno <span>medido</span></h1>
 <div class="st">Área<b id="a">—</b></div><div class="st">Perímetro<b id="p">—</b></div><div class="st">Esquinas<b id="c">—</b></div><div class="st">Desnivel<b id="d">—</b></div>
-<a href="./">← Volver</a></div>
+<div class="pc" id="ladosM"></div><a href="./">← Volver</a></div>
 <div class="sig">Hecho por <a href="https://thedomstudioweb.github.io/" target="_blank">The DOM Studio Web</a></div>
 <script>
 const RING=()=>{const r=[];S.corners.forEach((c,i)=>{r.push({lat:c.lat,lon:c.lon});const s=S.sides[i];(s&&s.pts||[]).forEach(p=>{if(p.m&&p.la!=null)r.push({lat:p.la,lon:p.lo});});});return r;};
@@ -40,12 +42,19 @@ if(C.length){
    .bindPopup(`<b>Esquina ${i+1}</b><br>Altura GPS: ${fx(p.alt)} m<br>Lat: ${p.lat.toFixed(7)}<br>Lon: ${p.lon.toFixed(7)}${s?`<br>Lado siguiente: <b>${fx(s.gps)} m</b> (pasos ${fx(s.pm)} m)`:''}`);
   L.marker([p.lat,p.lon],{icon:L.divIcon({className:'lab',html:String(i+1),iconSize:[20,20],iconAnchor:[10,24]}),interactive:false}).addTo(map);
   (s&&s.pts||[]).filter(q=>q.m&&q.la!=null).forEach(q=>L.circleMarker([q.la,q.lo],{radius:5,fillColor:'#3ecf8e',color:'#fff',weight:1,fillOpacity:1}).addTo(map).bindPopup(`Punto intermedio<br>Altura GPS: ${fx(q.a)} m`));});
- map.fitBounds(poly.getBounds(),{padding:[40,40]});
+ const encuadre=()=>map.fitBounds(poly.getBounds(),matchMedia('(min-width:1000px)').matches?{paddingTopLeft:[340,50],paddingBottomRight:[50,50]}:{padding:[40,40]});encuadre();
  const R=6371000,rad=d=>d*Math.PI/180,o=C[0],k=Math.cos(rad(o.lat)),P=RG.map(q=>[rad(q.lon-o.lon)*R*k,rad(q.lat-o.lat)*R]);let ar=0;
  for(let i=0;i<P.length;i++){const j=(i+1)%P.length;ar+=P[i][0]*P[j][1]-P[j][0]*P[i][1];}
  const al=C.map(c=>c.alt).filter(x=>x!=null);
  document.getElementById('a').textContent=C.length>2?Math.round(Math.abs(ar/2)).toLocaleString('es-AR')+' m²':'—';
  document.getElementById('p').textContent=fx(S.sides.reduce((s,x)=>s+x.gps,0))+' m';document.getElementById('c').textContent=C.length;
- document.getElementById('d').textContent=al.length>1?fx(Math.max(...al)-Math.min(...al))+' m':'—';}
+ document.getElementById('d').textContent=al.length>1?fx(Math.max(...al)-Math.min(...al))+' m':'—';
+ // En la computadora: lista de lados; al pasar el mouse se marca el lado en el mapa
+ const caja=document.getElementById('ladosM');let marca=null;
+ caja.innerHTML='<h2>Lados</h2>'+S.sides.map((s,i)=>`<div class="st" data-l="${i}">${i+1} a ${i+1<C.length?i+2:1}<b>${fx(s.gps)} m</b></div>`).join('');
+ const quitar=()=>{if(marca){marca.remove();marca=null;}};
+ caja.addEventListener('mouseover',e=>{const t=e.target.closest('[data-l]');quitar();if(!t)return;const i=+t.dataset.l,s=S.sides[i],a=C[i],b=C[(i+1)%C.length];
+  marca=L.polyline([[a.lat,a.lon],...(s.pts||[]).filter(q=>q.m&&q.la!=null).map(q=>[q.la,q.lo]),[b.lat,b.lon]],{color:'#f5b301',weight:8,interactive:false}).addTo(map);});
+ caja.addEventListener('mouseleave',quitar);}
 </script><script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{}));</script>
 </body></html>

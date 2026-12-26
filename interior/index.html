@@ -81,10 +81,12 @@ a.volver{color:var(--ac);text-decoration:none;font-size:14px}
 #lupa canvas{width:120px;height:120px}
 .modo{display:flex;gap:6px}.modo button{flex:1;min-height:44px;padding:8px;font-size:14px}
 .modo button[aria-pressed=true]{outline:2px solid var(--ac)}
-</style></head><body>
-<a class="volver" href="../">← Cinta Digital</a>
+.pc{display:none}
+</style><link rel="stylesheet" href="../pc.css" media="(min-width:1000px)"></head><body class="p-interior">
+<div class="barra"><a class="volver" href="../">← Cinta Digital</a>
 <h1>Cinta <span>Interior</span></h1>
 <div class="sub">Medí muebles, paredes, ventanas y ambientes con la cámara del celular.</div>
+<nav class="pc" aria-label="Secciones"><a href="../">Terreno</a><a href="../mapa.html">Mapa</a><a href="../3d.html">3D</a><a href="../informe.html">Informe</a><a href="./" aria-current="page">Interior</a></nav></div>
 <div id="instalar" hidden style="margin:8px 0 4px"><button id="bInstalar" style="width:100%;padding:12px;border-radius:12px;border:1px solid #f5b301;background:transparent;color:#f5b301;font-weight:700;font-size:15px">📲 Instalar Cinta en el celular</button><div id="instalarNota" style="font-size:12.5px;color:#8a96a8;margin-top:6px;text-align:center"></div></div>
 <script>
 (()=>{const box=document.getElementById('instalar'),b=document.getElementById('bInstalar'),nota=document.getElementById('instalarNota');let ev=null;
@@ -107,6 +109,7 @@ b.onclick=async()=>{if(!ev){nota.textContent='Abrí el menú del navegador (⋮)
 
 <!-- ───────── Cámara AR ───────── -->
 <section id="pAR">
+<div class="lado-i">
   <div class="card">
     <div class="lbl">Cómo se usa</div>
     <div class="note">1. Tocá <b>Empezar</b> y mové el celular <b>de lado a lado unos segundos</b> apuntando a lo que vas a medir (la mesa, el piso, la pared), hasta que la mira se ponga blanca y diga «Listo».<br>
@@ -119,15 +122,20 @@ b.onclick=async()=>{if(!ev){nota.textContent='Abrí el menú del navegador (⋮)
   <div class="row"><button class="bP" id="bAR">▶ Empezar a medir</button></div>
   <div class="row"><label class="bS" style="justify-content:center;border-radius:12px;padding:12px;font-weight:700;margin:0;cursor:pointer;text-align:center">📂 Abrir medición guardada<input id="fAR" type="file" accept=".json,.txt,application/json,text/plain" multiple hidden></label></div>
   <div class="note" id="arEstado">Revisando si este teléfono puede medir con la cámara…</div>
+</div>
+<div class="hoja">
+  <div class="vacio pc"><h2>Las medidas se toman con el celular</h2><p>Medí ahí con la cámara, tocá «Guardar» y pasate el archivo a la computadora. Soltalo acá para ver cada figura con sus medidas. Si tenés una foto con una tarjeta o una hoja A4, podés medir desde esta pantalla en la pestaña Foto.</p></div>
   <div class="card" id="resAR" hidden>
     <div class="lbl">Mediciones</div>
     <div id="tablaAR"></div>
     <div class="row"><button class="bS" id="bCopAR">📋 Copiar</button><button class="bS" id="bJsonAR">💾 Guardar</button><button class="bD" id="bBorAR">Borrar</button></div>
   </div>
+</div>
 </section>
 
 <!-- ───────── Plano caminando ───────── -->
 <section id="pPlano" hidden>
+<div class="lado-i">
   <div class="card">
     <div class="lbl">Cómo se usa</div>
     <div class="note">Sirve para dibujar el plano de un ambiente, también con <b>paredes curvas</b>. Vos marcás las esquinas; entre esquina y esquina la pared es recta.<br>
@@ -146,40 +154,53 @@ b.onclick=async()=>{if(!ev){nota.textContent='Abrí el menú del navegador (⋮)
   <div class="row"><button class="bP" id="bPlano">▶ Empezar</button></div>
   <div class="row"><button class="bS" id="bEjemplo">Ver un ejemplo</button><label class="bS" style="justify-content:center;border-radius:12px;padding:14px;font-weight:700;margin:0;cursor:pointer">📂 Abrir guardado<input id="fPlano" type="file" accept=".json,.txt,application/json,text/plain" multiple hidden></label></div>
   <div class="note" id="plEstado"></div>
+</div>
+<div class="hoja">
+  <div class="vacio pc"><h2>Acá se arma el plano</h2><p>Recorré el ambiente con el celular, guardalo y soltá el archivo en esta hoja. Con varios archivos juntos se arma el plano completo, unido por las puertas. Después podés corregir paredes y ángulos, y bajarlo a AutoCAD o pasarlo a Planos 3D.</p></div>
   <div class="card" id="cjCard" hidden>
+    <div class="dib-datos">
     <div class="lbl">🏠 Plano completo (varios ambientes)</div>
     <div class="note">Medí cada ambiente por separado <b>marcando sus puertas</b> y sumalo acá (o abrí los planos guardados). Los ambientes se unen por las puertas que comparten: tocá <b>✨ Armar solo</b> y corregí abajo la puerta que no corresponda. Los números verdes son las puertas de cada ambiente; rellenas, las que ya están unidas.</div>
     <div id="cjLista"></div>
     <div class="row"><label class="bS" style="justify-content:center;border-radius:12px;padding:14px;font-weight:700;margin:0;cursor:pointer;text-align:center">📂 Sumar planos guardados<input id="fCj" type="file" accept=".json,.txt,application/json,text/plain" multiple hidden></label><button class="bP" id="bCjArmar">✨ Armar solo</button></div>
     <div id="cjUniones"></div>
     <label class="note" style="display:flex;gap:8px;align-items:center;justify-content:flex-start;text-align:left;margin:6px 0">↕ Alto de techo <input id="cjAlto" type="number" inputmode="decimal" min="2" max="6" step="0.01" style="width:90px;padding:8px;border-radius:10px;border:1px solid #cfd6df;font-size:15px"> m <span id="cjAltoNota"></span></label>
+    </div><div class="dib-hoja">
     <div id="cjSvg" style="background:#fff;border-radius:10px;overflow:hidden;margin:8px 0"></div>
     <div class="note" id="cjNota"></div>
+    </div><div class="dib-acc">
     <div class="row"><button class="bP" id="bCj3D">🏠 Abrir en Planos 3D</button><button class="bS" id="bCj3Df">⬇ Para Planos 3D</button></div>
     <div class="row"><button class="bS" id="bCjGirar">↻ Girar</button><button class="bS" id="bCjDxf">📐 DXF (AutoCAD)</button></div>
     <div class="row"><button class="bS" id="bCjSvg">⬇ SVG</button><button class="bS" id="bCjPng">🖼️ Imagen</button></div>
     <div class="row"><button class="bS" id="bCjJson">💾 Guardar</button><label class="bS" style="justify-content:center;border-radius:12px;padding:14px;font-weight:700;margin:0;cursor:pointer;text-align:center">📂 Abrir completo<input id="fCjAbrir" type="file" accept=".json,.txt,application/json,text/plain" hidden></label><button class="bD" id="bCjBor">Borrar todo</button></div>
+    </div>
   </div>
   <div class="row" id="cjAbrirFila"><button class="bS" id="bCjMostrar">🏠 Plano completo (varios ambientes)</button></div>
   <div class="card" id="resPlano" hidden>
+    <div class="dib-hoja">
     <div class="lbl" id="plTitulo">Plano</div>
     <div id="plSvg" style="background:#fff;border-radius:10px;overflow:hidden;margin:8px 0"></div>
     <div class="note" id="plNota"></div>
+    </div><div class="dib-datos">
     <label class="note" style="display:flex;gap:8px;align-items:center;justify-content:flex-start;text-align:left;margin:6px 0">📐 Ángulos <select id="plAng" style="flex:1;min-height:40px;border-radius:10px;font-size:14px">
       <option value="recto">Todo a 90° (replanteo)</option><option value="escuadra">Enderezar solo los casi a 90°</option><option value="libre">Tal cual se midió</option></select></label>
     <div id="plRep" hidden></div>
     <div id="plTabla"></div>
     <label class="note" style="display:flex;gap:8px;align-items:center;justify-content:flex-start;text-align:left;margin:6px 0">↕ Alto de techo <input id="plAlto" type="number" inputmode="decimal" min="2" max="6" step="0.01" style="width:90px;padding:8px;border-radius:10px;border:1px solid #cfd6df;font-size:15px"> m <span id="plAltoNota"></span></label>
+    </div><div class="dib-acc">
     <div class="row"><button class="bP" id="bPl3D">🏠 Abrir en Planos 3D</button><button class="bS" id="bPl3Df">⬇ Para Planos 3D</button></div>
     <div class="row"><button class="bS" id="bPlDxf">📐 DXF (AutoCAD)</button><button class="bS" id="bPlSvg">⬇ SVG</button><button class="bS" id="bPlPng">🖼️ Imagen</button><button class="bS" id="bPlJson">💾 Guardar</button></div>
     <div class="row"><button class="bS" id="bPlCopiar">📋 Copiar datos (para pegar en un mensaje)</button></div>
     <div class="row"><button class="bS" id="bPlCop">📋 Copiar medidas</button><button class="bD" id="bPlBor">Borrar</button></div>
     <div class="row" style="align-items:center"><input id="plNombre" placeholder="Nombre del ambiente (ej.: Cocina)" style="flex:1;min-width:0;padding:12px;border-radius:12px;border:1px solid #cfd6df;font-size:15px"><button class="bP" id="bPlSumar" style="flex:0 0 auto">➕ Sumar al plano completo</button></div>
+    </div>
   </div>
+</div>
 </section>
 
 <!-- ───────── Foto con referencia ───────── -->
 <section id="pFoto" hidden>
+<div class="lado-i">
   <div class="card">
     <div class="lbl">Cómo se usa</div>
     <div class="note">1. Poné un objeto de medida conocida <b>apoyado sobre lo que vas a medir</b> (una tarjeta de crédito o una hoja A4) y sacá la foto <b>bien de frente</b>.<br>
@@ -195,6 +216,9 @@ b.onclick=async()=>{if(!ev){nota.textContent='Abrí el menú del navegador (⋮)
     </select></label>
   <label id="lOtra" hidden>Medida de la referencia (cm) <input id="refOtra" type="number" inputmode="decimal" min="0.1" step="0.1" value="10" style="width:110px"></label>
   <div class="row"><label class="bP" style="justify-content:center;border-radius:12px;padding:14px;font-weight:700;margin:0;color:#111;cursor:pointer">📸 Sacar o elegir foto<input id="fFoto" type="file" accept="image/*" capture="environment" hidden></label></div>
+</div>
+<div class="hoja">
+  <div class="vacio pc"><h2>Medí sobre una foto</h2><p>Soltá acá una foto sacada bien de frente, con una tarjeta o una hoja A4 apoyada sobre lo que querés medir. Marcás los dos extremos de la referencia y después lo que necesites. La lupa sigue al mouse.</p></div>
   <div id="lienzoFoto"><canvas id="cv"></canvas><div id="lupa"><canvas id="cvL" width="240" height="240"></canvas></div></div>
   <div class="modo" id="modos" hidden>
     <button class="bS" data-m="ref" aria-pressed="true">1 · Referencia</button><button class="bS" data-m="med" aria-pressed="false">2 · Medir</button>
@@ -203,6 +227,7 @@ b.onclick=async()=>{if(!ev){nota.textContent='Abrí el menú del navegador (⋮)
   <div class="row" id="fAcc" hidden><button class="bS" id="bDesF">↶ Deshacer</button><button class="bD" id="bBorF">Borrar marcas</button></div>
   <div class="card" id="resF" hidden><div class="lbl">Medidas sobre la foto</div><div id="tablaF"></div>
     <div class="row"><button class="bS" id="bCopF">📋 Copiar</button><button class="bS" id="bImgF">🖼️ Guardar imagen</button></div></div>
+</div>
 </section>
 
 <details class="card"><summary class="lbl" style="cursor:pointer">Precisión y consejos</summary>
@@ -213,6 +238,7 @@ Con foto, la medida es correcta solo sobre el mismo plano que la referencia y co
 
 <!-- ───────── Contador de objetos ───────── -->
 <section id="pContar" hidden>
+<div class="lado-i">
   <div class="card">
     <div class="lbl">Cómo se usa</div>
     <div class="note">1. Poné los objetos sobre una superficie <b>lisa y de otro color</b> (hoja blanca para clavos o tornillos, algo oscuro para fósforos o cosas claras), <b>separados</b> lo más posible.<br>
@@ -222,6 +248,9 @@ Con foto, la medida es correcta solo sobre el mismo plano que la referencia y co
   </div>
   <div class="row"><label class="bP" style="justify-content:center;border-radius:12px;padding:14px;font-weight:700;margin:0;cursor:pointer;text-align:center">📷 Sacar o elegir foto<input id="cnFoto" type="file" accept="image/*" capture="environment" hidden></label><button class="bS" id="cnEjemplo">Ver un ejemplo</button></div>
   <div class="note" id="cnEstado"></div>
+</div>
+<div class="hoja">
+  <div class="vacio pc"><h2>Contá objetos en una foto</h2><p>Soltá acá la foto, sacada desde arriba sobre un fondo liso, y hacé clic en uno de los objetos: se cuentan los parecidos.</p></div>
   <div class="card" id="cnCard" hidden>
     <div style="text-align:center"><span id="cnTotal" style="font-size:46px;font-weight:800;color:var(--ac)">0</span> <span style="font-size:18px;font-weight:700">objetos</span></div>
     <div class="note" id="cnNota" style="text-align:center"></div>
@@ -230,10 +259,12 @@ Con foto, la medida es correcta solo sobre el mismo plano que la referencia y co
     <div class="row"><button class="bS" id="cnTodo" hidden>Contar todo</button><button class="bS" id="cnModoEj">👆 Elegir otro objeto</button><button class="bS" id="cnDeshacer">↶ Deshacer</button><button class="bS" id="cnReiniciar">Volver a contar</button></div>
     <div class="row"><button class="bS" id="cnBajar">🖼️ Imagen con el conteo</button><button class="bS" id="cnCopiar">📋 Copiar</button></div>
   </div>
+</div>
 </section>
 
 <!-- ───────── Nivel e inclinómetro ───────── -->
 <section id="pNivel" hidden>
+<div class="lado-i">
   <div class="card">
     <div class="lbl">Cómo se usa</div>
     <div class="note"><b>Acostado</b> (nivel de burbuja): apoyá el celular boca arriba sobre la superficie (mesa, piso, estante). La burbuja queda en el centro y verde cuando está a nivel.<br>
@@ -241,6 +272,9 @@ Con foto, la medida es correcta solo sobre el mismo plano que la referencia y co
     Si tu celular no marca 0 en una superficie que sabés que está a nivel, tocá <b>Calibrar</b> apoyado ahí.</div>
   </div>
   <div class="row"><button class="bP" id="nvEmpezar">▶ Empezar</button></div>
+</div>
+<div class="hoja">
+  <div class="vacio pc"><h2>El nivel funciona en el celular</h2><p>Usa el sensor de inclinación del teléfono, que la computadora no tiene. Abrí esta misma página en el celular y tocá la pestaña Nivel.</p></div>
   <div class="card" id="nvCard" hidden>
     <div style="display:flex;justify-content:center;margin:6px 0 10px"><svg id="nvSvg" viewBox="-110 -110 220 220" width="240" height="240" aria-label="Nivel de burbuja">
       <circle r="100" fill="#10151c" stroke="#3a4656" stroke-width="2"/><circle r="50" fill="none" stroke="#3a4656" stroke-width="1.5" stroke-dasharray="4 4"/><circle r="9" fill="none" stroke="#8a96a8" stroke-width="1.5"/>
@@ -254,6 +288,7 @@ Con foto, la medida es correcta solo sobre el mismo plano que la referencia y co
     <div class="row"><button class="bS" id="nvFijar">⏸ Fijar valor</button><button class="bS" id="nvCal">🎯 Calibrar</button><button class="bS" id="nvCero">Quitar calibración</button></div>
   </div>
   <div class="note" id="nvEstado"></div>
+</div>
 </section>
 
 <div id="capa"><div id="mira" class="sin"></div><div id="etiquetas"></div>
@@ -269,7 +304,7 @@ Con foto, la medida es correcta solo sobre el mismo plano que la referencia y co
   <div class="abajoT"><button class="bS" id="tDeshacer">↶ Deshacer</button><button class="bS" id="tCurva">〰️ Curva</button><button class="bP" id="tTrazar">📍 Primera esquina</button></div>
 </div>
 
-<footer>Cinta Digital <span style="opacity:.6">· versión 16/12 11:45</span> · Desarrollado por <a href="https://thedomstudioweb.github.io/">The DOM Studio Web</a></footer>
+<footer>Cinta Digital <span style="opacity:.6">· versión 26/12 00:10</span> · Desarrollado por <a href="https://thedomstudioweb.github.io/">The DOM Studio Web</a></footer>
 
 <script type="module">
 // ── Utilidades ──
@@ -294,6 +329,7 @@ function bajar(nombre, blob) {
 }
 async function copiar(t, el) { try { await navigator.clipboard.writeText(t); el.textContent = '✓ Copiado'; } catch { el.textContent = 'No se pudo copiar'; } setTimeout(() => el.textContent = '📋 Copiar', 2000); }
 
+const PC = matchMedia('(min-width:1000px)'); // pantalla de computadora (ver pc.css)
 // Pestañas
 function pestaña(cual) { [['tAR', 'pAR'], ['tPlano', 'pPlano'], ['tFoto', 'pFoto'], ['tNivel', 'pNivel'], ['tContar', 'pContar']].forEach(([t, p]) => { $(t).setAttribute('aria-selected', t === cual); $(p).hidden = t !== cual; }); try { history.replaceState(null, '', '#' + { tAR: 'medir', tPlano: 'plano', tFoto: 'foto', tNivel: 'nivel', tContar: 'contar' }[cual]); } catch {} if (window.__nivel) window.__nivel(cual === 'tNivel'); }
 $('tAR').onclick = () => pestaña('tAR'); $('tPlano').onclick = () => pestaña('tPlano'); $('tNivel').onclick = () => pestaña('tNivel');
@@ -435,6 +471,7 @@ let soporta = false;
 (async () => {
   try { soporta = !!(navigator.xr && await navigator.xr.isSessionSupported('immersive-ar')); } catch { soporta = false; }
   if (soporta) $('arEstado').textContent = 'Listo: este teléfono puede medir con la cámara.';
+  else if (PC.matches) { $('bAR').disabled = $('bPlano').disabled = true; $('arEstado').textContent = $('plEstado').textContent = ''; }
   else { $('arEstado').innerHTML = 'Este teléfono o navegador no tiene medición con cámara AR (en iPhone no está disponible en el navegador). Usá <b>Foto con referencia</b>.'; $('bAR').disabled = true; $('bPlano').disabled = true; $('plEstado').textContent = 'Para recorrer hace falta un Android con Chrome. Igual podés ver el ejemplo o abrir un recorrido guardado.'; }
 })();
 
@@ -936,6 +973,16 @@ $('bPlCopiar').onclick = async () => { const el = $('bPlCopiar'), t = plTexto(0)
 $('bPlCop').onclick = (e) => copiar(textoPlano(), e.target);
 $('bPlBor').onclick = () => { PL.datos = PL.plano = null; $('resPlano').hidden = true; };
 $('fPlano').onchange = (e) => { const fs = Array.from(e.target.files); e.target.value = ''; abrirArchivos(fs); };
+// En la computadora se pueden soltar archivos en cualquier parte: una foto va a Foto o a Contar; el resto, a donde corresponda
+addEventListener('dragover', (e) => { if (!PC.matches) return; e.preventDefault(); document.body.classList.add('suelta'); });
+addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.classList.remove('suelta'); });
+addEventListener('drop', (e) => {
+  if (!PC.matches) return; e.preventDefault(); document.body.classList.remove('suelta');
+  const fs = Array.from(e.dataTransfer.files); if (!fs.length) return;
+  if (!fs[0].type.startsWith('image/')) { abrirArchivos(fs); return; }
+  const contar = !$('pContar').hidden; if (!contar) pestaña('tFoto');
+  $(contar ? 'cnFoto' : 'fFoto').onchange({ target: { files: [fs[0]], value: '' } });
+});
 function abrirPlano(j) {
   if (Array.isArray(j.segs)) mostrarPlano({ modo: 'esquinas', segs: j.segs, vc: j.vc || null, cerrar: !!j.cerrar, cierreCurvo: !!j.cierreCurvo, aberturas: j.aberturas || [], ...(j.alto > 0 ? { alto: j.alto } : {}) }, 'Plano guardado');
   else mostrarPlano({ tramos: j.tramos, aberturas: j.aberturas || [], cerrar: !!j.cerrar }, 'Plano guardado');
