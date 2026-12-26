@@ -38,25 +38,39 @@ footer b{font-family:Cinzel,serif;color:var(--gold)}
 .brk{break-before:page}
 @media print{.bar{display:none}.page{padding:0}@page{size:A4;margin:14mm;background:#0a0a0a}h2,table,.box{break-inside:avoid}}
 #empty{display:none;text-align:center;padding:60px 20px;color:var(--mut)}
+.pc{display:none}
+/* En la computadora se ve como dos hojas, una al lado de la otra. Al imprimir no cambia nada. */
+@media screen and (min-width:1000px){
+.pc{display:flex}
+.bar{position:static;justify-content:flex-start;align-items:center;gap:28px;padding:0 28px;height:60px}
+.bar a[href="./"]:not(.pc a){display:none}.bar strong{font:700 19px system-ui,sans-serif}.bar strong span{color:#f5b301}
+.bar nav{gap:4px;height:100%}.bar nav a{display:flex;align-items:center;border:0;border-block:3px solid transparent;border-radius:0;padding:0 14px;color:#a5a093;font:14.5px system-ui,sans-serif}
+.bar nav a:hover{color:#efece4}.bar nav a[aria-current]{color:#efece4;border-bottom-color:#f5b301}
+.bar button{margin-left:auto}
+.page{max-width:1500px;padding:32px 40px}
+#rep{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 48px;align-items:start}
+.hj:nth-child(2) h2:first-child{margin-top:6px}
+}
 </style></head><body>
-<div class="bar"><a href="./">← Volver</a><button onclick="print()">⬇ Guardar PDF</button></div>
+<div class="bar"><strong class="pc" style="white-space:pre">Cinta <span>Digital</span></strong><nav class="pc" aria-label="Secciones"><a href="./">Terreno</a><a href="mapa.html">Mapa</a><a href="3d.html">3D</a><a href="informe.html" aria-current="page">Informe</a><a href="interior/">Interior</a></nav><a href="./">← Volver</a><button onclick="print()">⬇ Guardar PDF</button></div>
 <div class="page">
 <div class="top"><div class="brand">THE DOM STUDIO WEB<small>Estructura y potencia digital</small></div><div class="date">Cinta Digital<br><span id="dt"></span></div></div>
 <div id="empty">Todavía no hay una medición con al menos 2 esquinas.</div>
-<div id="rep">
+<div id="rep"><div class="hj">
 <h1>Informe de medición de terreno</h1><div class="sub">Medición digital con GPS + pasos</div>
 <div class="kpis" id="kpis"></div>
 <h2>1. Planta del terreno</h2><div class="box"><svg id="plan"></svg></div>
 <div class="note">Distancias por GPS sobre cada lado. El color de cada esquina indica su altura (azul más bajo, dorado más alto).</div>
 <h2>2. Perfil de elevación del perímetro</h2><div class="box"><svg id="prof"></svg></div>
 <div class="note">Altura GPS recorriendo el perímetro en el orden de medición. Incluye los puntos intermedios guardados.</div>
+</div><div class="hj">
 <h2 class="brk">3. Detalle de lados</h2>
 <table><thead><tr><th>Lado</th><th>GPS (m)</th><th>Pasos</th><th>Pasos (m)</th><th>Desnivel (m)</th><th>Dif. GPS−pasos</th></tr></thead><tbody id="ts"></tbody></table>
 <div class="note">Las diferencias grandes entre GPS y pasos suelen darse en lados cortos (el error del GPS pesa más) o en pendientes.</div>
 <h2>4. Coordenadas de las esquinas</h2>
 <table><thead><tr><th>#</th><th>Latitud</th><th>Longitud</th><th>Altura (m)</th><th>Este (m)</th><th>Norte (m)</th><th>Z rel. (m)</th></tr></thead><tbody id="tc"></tbody></table>
 <div class="note">Sistema WGS84. Altura GPS referida al elipsoide (orientativa, ±5–15 m). Coordenadas locales con origen en la esquina 1. Área por método de polígonos (shoelace).</div>
-</div>
+</div></div>
 <footer><span><b>The DOM Studio Web</b> · thedomstudioweb.github.io</span><span>WhatsApp 261-3431216 · thedomstudioweb@gmail.com</span></footer>
 </div>
 <script>

@@ -18,6 +18,15 @@ Dirección: https://thedomstudioweb.github.io/cinta-digital/
 - **Deshacer** borra el último lado. **Borrar todo** reinicia la medición.
 - Los datos quedan guardados en el teléfono aunque se cierre la página.
 
+## En la computadora
+Con pantallas de 1000 px o más de ancho, la app cambia de forma (en el celular sigue igual). Medir se mide siempre con el celular; la computadora sirve para ver, corregir, imprimir y exportar.
+1. En el celular, tocar **Guardar medición** y pasarse el archivo (WhatsApp, mail, Drive).
+2. En la computadora, abrir la misma dirección y **soltar el archivo** sobre la página, o usar **Abrir medición**.
+- **Terreno:** la planta ocupa la pantalla, con la medida de cada lado, el norte y la escala. Debajo están el perfil de alturas, la superficie y el perímetro. Al pasar el mouse por un lado se marca en el plano, en la tabla y en el perfil. **Ver un ejemplo** aparece cuando no hay nada cargado (**Borrar todo** lo saca).
+- **Barra de arriba:** Terreno, Mapa, 3D, Informe e Interior, siempre a mano. En el mapa hay una lista de lados que se marcan al pasar el mouse.
+- **Interior:** el plano queda grande y al costado se corrigen paredes y ángulos sin perderlo de vista. También se pueden soltar planos (varios juntos arman el plano completo) y fotos, para medir o contar.
+- **Nivel** y la medición con cámara no funcionan en la computadora: usan los sensores del teléfono.
+
 ## Vista 3D
 El botón **Ver en 3D** dibuja el terreno medido: contorno, superficie coloreada por altura, esquinas numeradas y puntos intermedios. Se puede girar, hacer zoom y exagerar la altura ×5 para ver mejor los desniveles.
 
@@ -172,3 +181,5 @@ Marcar 9 m con la cinta (3 tramos de 3 m), caminarlos normal y contar pasos. Lar
 - **Guardar en el celular (15/12/2026, 21:30):** en el teléfono «💾 Guardar» (y SVG, Imagen, DXF, Para Planos 3D, Guardar del plano completo) abre el menú **Compartir** del sistema: se elige Archivos o Drive para guardarlo, o WhatsApp para mandarlo. Si el teléfono no acepta compartir un .json, sale como .txt con el mismo contenido (Cinta lo abre igual con «📂 Abrir guardado»). En la computadora sigue siendo una descarga común.
 - **🚶 Paso (16/12/2026, pedido de Daniel):** vano sin puerta que separa dos ambientes que se consideran distintos (living y cocina, acceso y cocina). En la medición hay un botón 🚶 Paso junto a Puerta: se marca igual, un lado y el otro. En el plano se dibuja naranja y punteado («Paso 1,00 m»); en el plano completo une ambientes igual que una puerta (en la lista figura como «1 paso (1,00 m)»); en Planos 3D sale como puerta en modo «Vano libre (sin puerta)»; en el DXF va en la capa PASOS. Idea: medir por ambientes generales cortando en los pasos, así se evitan las vueltas cortas de tabiques y nichos que agrandan el error (en el departamento, la cocina de 1,80 m salió de 2,80 m por eso). Decisión de Daniel: no se agrega herramienta de murete/tabique (demasiado técnico para una app asistencial).
 - **Aviso de cierre:** si un plano cierra con más de 20 cm de diferencia, la app lo avisa con ⚠, dice que repartida puede agrandar o achicar un sector, nombra las paredes muy cortas (menos de 25 cm) y sugiere medir esa zona como ambiente aparte unido con 🚶 Paso.
+
+**Dirección de arte usada (computadora):** concepto, mesa de dibujo; estructura, hoja grande con rótulo y datos al costado; gesto, la escala dibujada como un tramo de cinta métrica.

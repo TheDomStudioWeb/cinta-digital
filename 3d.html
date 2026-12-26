@@ -21,7 +21,9 @@ a.back{color:#f5b301;text-decoration:none;font-size:14px;float:right}
 .controls label{display:flex;align-items:center;gap:6px}.controls input{accent-color:#f5b301;width:18px;height:18px}
 #empty{padding:30px;text-align:center;color:#8a96a8;display:none}
 footer{padding:8px;text-align:center;font-size:11px;color:#8a96a8}footer a{color:#f5b301;text-decoration:none}
-</style></head><body>
+.pc{display:none}
+</style><link rel="stylesheet" href="pc.css" media="(min-width:1000px)"></head><body class="p-3d">
+<div class="barra pc"><strong>Cinta <span>Digital</span></strong><nav class="pc" aria-label="Secciones"><a href="./">Terreno</a><a href="mapa.html">Mapa</a><a href="3d.html" aria-current="page">3D</a><a href="informe.html">Informe</a><a href="interior/">Interior</a></nav></div>
 <header><a class="back" href="./">← Volver</a><h1>Terreno <span>3D</span></h1>
 <div class="info"><div>Área ≈ <b id="iA">—</b></div><div>Esquinas: <b id="iC">0</b></div><div>Puntos intermedios: <b id="iP">0</b></div><div>Desnivel máx: <b id="iD">—</b></div></div></header>
 <div id="empty">Todavía no hay medición con al menos 3 esquinas.<br>Medí el terreno y volvé a esta pantalla.</div>
@@ -63,7 +65,7 @@ function traces(e){const T=[],zz=zs.map(z=>z*e);
   marker:{size:5,color:'#3ecf8e',symbol:'diamond'},hovertemplate:'Punto intermedio<br>Relativa: %{z:.1f} m<extra></extra>'});
  return T;}
 const ax=t=>({title:{text:t,font:{color:'#8a96a8'}},gridcolor:'#262e3a',zerolinecolor:'#536471',color:'#8a96a8',backgroundcolor:'#151a22',showbackground:true});
-const layout={paper_bgcolor:'#0e1116',scene:{xaxis:ax('Este (m)'),yaxis:ax('Norte (m)'),zaxis:ax('Altura rel. (m)'),aspectmode:'data',camera:{eye:{x:1.4,y:-1.6,z:.9}},bgcolor:'#0e1116'},margin:{l:0,r:0,t:0,b:0},showlegend:false};
+const layout={paper_bgcolor:'#0e1116',scene:{xaxis:ax('Este (m)'),yaxis:ax('Norte (m)'),zaxis:ax('Altura rel. (m)'),aspectmode:'data',camera:{eye:matchMedia('(min-width:1000px)').matches?{x:1.9,y:-2.5,z:1.9}:{x:1.4,y:-1.6,z:.9}},bgcolor:'#0e1116'},margin:{l:0,r:0,t:0,b:0},showlegend:false};
 const render=()=>Plotly.react('plot',traces($('exaggeration').checked?5:1),layout,{responsive:true,displaylogo:false});
 ['showSurface','showWire','showLabels','showPts','exaggeration'].forEach(id=>$(id).addEventListener('change',render));
 render();}
